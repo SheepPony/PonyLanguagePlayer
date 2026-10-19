@@ -7,6 +7,9 @@ import subprocess
 import io
 import math
 import time
+import os
+import os.path
+import json
 
 DEBUG = False
 
@@ -38,6 +41,15 @@ def isolate_hard_grays(img):
 		vf.save("_92_vf.png")
 		mlt.save("_93_mlt.png")
 	return mlt
+
+def ffprobe(fp):
+	args=[
+		"ffprobe",
+		"-v","quiet",
+		"-print_format","json",
+		"-show_format","-show_streams",
+		fp]
+	return json.loads(subprocess.check_output(args).decode())
 
 #img = PIL.Image.open("vlcsnap-2026-10-19-22h52m47s034.png")
 #img = PIL.Image.open("vlcsnap-2026-10-19-23h18m31s147.png")
@@ -242,36 +254,44 @@ print("E",charbag_diff("abcabc","cba"))
 print("F",charbag_diff("",""))
 '''
 
-IN_VIDEO='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季/101 第1集 友谊的魔力（上）.mp4'
-START_T=0
-END_T=21*60
-STEP_T=0.5
-OUT_HTML="HSTT_OUT.html"
+
 
 #START_T=40
 #END_T=50
 #STEP_T=0.5
 
-doc=[]
-doc.append('<!DOCTYPE html>')
-doc.append('<head>')
-doc.append('<meta charset="UTF-8">')
-doc.append('</head>')
-doc.append('<body lang="zh">')
-doc.append('<p>')
-print("Start OCR...")
+def forcelen(s,l=40):
+	if len(s)<l:
+		s+=" "*((l-len(s))*2) # Make sure we erase double-width chars as well
+	elif len(s)>l:
+		s=s[:(l-3)]+"..."
+	#assert len(s)==l
+	return s
+def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True):
+	
+	print_output = lambda s: print(" "+forcelen(s))
+	print_transient = lambda s: print(" "+forcelen(s)+"\r",end='',flush=True)
+	if not leave_log:
+		print_output=print_transient
+	
+	doc=[]
+	doc.append('<!DOCTYPE html>')
+	doc.append('<head>')
+	doc.append('<meta charset="UTF-8">')
+	doc.append('</head>')
+	doc.append('<body lang="zh">')
+	doc.append('<p>')
 
-t=START_T
-current_text=''
-current_dialog=set()
-while t<END_T:
-	try:
+	t=start_t
+	current_text=''
+	current_dialog=set()
+	while t<end_t:
 		m=math.floor(t/60)
 		s=t-(m*60)
 		ts = F"{m:02d}:{s:04.1f}"
 		
 		START("Video Frame Get")
-		img=get_video_frame(IN_VIDEO,t)
+		img=get_video_frame(in_file,t)
 		END("Video Frame Get")
 		
 		ex=extract(img)
@@ -279,7 +299,7 @@ while t<END_T:
 		START("PRINT")
 		#if charbag_diff(ex,current_text)>0.2:
 		if ex=='':
-			print(F" {ts} 0\r",end='',flush=True)
+			print_transient(F"{ts} 0")
 		elif ex != current_text:
 			if charbag_diff(ex,current_text)>0.5:
 				# New dialog
@@ -289,31 +309,88 @@ while t<END_T:
 			# If we already saw the line in the current dialog, ignore it.
 			current_text=ex
 			if len(current_dialog)==0: # New dialog.
-				print(F" {ts} * {current_text}")
+				print_output(F"{ts} * {current_text}")
 				doc.append(F"<br>")
 				doc.append(F"{ts} {current_text}<br>")
 			elif current_text in current_dialog:
-				print(F" {ts} X\r",end='',flush=True)
+				print_transient(F"{ts} X")
 			else:
-				print(F" {ts} ^ {current_text}")
+				print_output(F"{ts} ^ {current_text}")
 				doc.append(F"{ts} {current_text}<br>")
 			current_dialog.add(current_text)
 			
 		else:
-			print(F" {ts} =\r",end='',flush=True)
+			print_transient(F"{ts} =")
 
 		END("PRINT")
 		
-		t+=STEP_T
-	except KeyboardInterrupt:
-		print("^C, breaking!")
-		break
-doc.append('</p>')
-doc.append('</body>')
-doc.append('</html>')
+		t+=step_t
 
-with open(OUT_HTML,"w",encoding="utf-8") as f:
-	f.write("\n".join(doc))
+	doc.append('</p>')
+	doc.append('</body>')
+	doc.append('</html>')
+
+	with open(out_html,"w",encoding="utf-8") as f:
+		f.write("\n".join(doc))
+
+
+IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
+OUT_DIRECTORY='OUTDIR/'
+WHITELIST='''
+/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
+'''
+WHITELIST=[i.strip() for i in WHITELIST.split("\n") if i.strip()]
+check_wl=lambda fp:(sum([fp.startswith(i) for i in WHITELIST])>0)
+#IN_VIDEO='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季/101 第1集 友谊的魔力（上）.mp4'
+#START_T=0
+#END_T=21*60
+#STEP_T=0.5
+#OUT_HTML="HSTT_OUT.html"
+
+try:
+	for bdp,dns,fns in os.walk(IN_DIRECTORY):
+		#print(bdp,dns,fns)
+		for dn in sorted(dns):
+			dp = os.path.join(bdp,dn)
+			if not check_wl(dp):
+				continue
+			rp = os.path.relpath(dp,IN_DIRECTORY)
+			op = os.path.join(OUT_DIRECTORY,rp)
+			print("DIR",dp)
+			if not os.path.exists(op):
+				print("Create directory",op)
+				os.makedirs(op)
+		
+		for fn in sorted(fns):
+			fp = os.path.join(bdp,fn)
+			if not check_wl(fp):
+				continue
+			rp = os.path.relpath(fp,IN_DIRECTORY)
+			pp = os.path.splitext(rp)[0]
+			op = os.path.join(OUT_DIRECTORY,pp+".html")
+			
+			
+			if os.path.exists(op):
+				print("Skip existing",rp)
+			else:
+				st=time.monotonic()
+				dur = float(ffprobe(fp)["format"]["duration"])
+				print()
+				print("Process video")
+				print("  In Video",fp)
+				print("  Out HTML",op)
+				print("  Duration",dur)
+				
+				process_video(
+					end_t=dur-20,
+					step_t=0.5,
+					out_html=op,
+					in_file=fp,
+					leave_log=False)
+				dt=time.monotonic()-st
+				print(F"Took {dt/60:.1f}min")
+except KeyboardInterrupt:
+	print("^C - breaking!")
 
 time_accum=dict(sorted(list(time_accum.items()),key=lambda a:a[1],reverse=True))
 for k,v in time_accum.items():
