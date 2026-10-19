@@ -13,7 +13,56 @@ import json
 import dataclasses
 import sys
 
-DEBUG = False
+@dataclasses.dataclass
+class ExtractionQuirks:
+	final_bg_white:bool = False
+	text_expansion_blur:int = 2
+	text_expansion_cutoff:int = 16
+	vscut_vthresh:int = 250
+	vscut_sthresh:int = 16
+	extra_median_filter:bool = False
+quirk_g4_sub=ExtractionQuirks(
+		final_bg_white=False,
+		text_expansion_blur=10,
+		text_expansion_cutoff=48,
+		vscut_vthresh=252,
+		extra_median_filter=True)
+quirk_g4_dub = ExtractionQuirks()
+
+if "--g4-dub" in sys.argv:
+	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
+	OUT_DIRECTORY='OUTDIR_G4-DUB/'
+	WHITELIST='''
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
+	'''
+	QUIRKS=quirk_g4_dub
+elif "--g4-sub" in sys.argv:
+	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
+	OUT_DIRECTORY='OUTDIR_G4-SUB/'
+	WHITELIST='''
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
+	'''
+	QUIRKS=quirk_g4_sub
+else:
+	0/0
+
+if "--tesseract" in sys.argv:
+	MODE = "TESSERACT"
+elif "--paddle-ocr" in sys.argv:
+	MODE="PADDLE-OCR"
+else:
+	0/0
+
+if "--debug" in sys.argv:
+	DEBUG = True
+else:
+	DEBUG = False
+
+
+
+if MODE=="PADDLE-OCR":
+	os.nice(18)
+	import pocr
 
 def get_video_frame(fp,sec):
 	so=subprocess.check_output(
@@ -91,14 +140,6 @@ def END(s):
 	time_accum[s]+=dt
 	currently_in=''
 
-@dataclasses.dataclass
-class ExtractionQuirks:
-	final_bg_white:bool = False
-	text_expansion_blur:int = 2
-	text_expansion_cutoff:int = 16
-	vscut_vthresh:int = 250
-	vscut_sthresh:int = 16
-	extra_median_filter:bool = False
 
 def extract(pimg,quirks):
 	# Edge Detect
@@ -320,7 +361,12 @@ def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True,qui
 		img=get_video_frame(in_file,t)
 		END("Video Frame Get")
 		
-		ex=extract(img,quirks)
+		if MODE=="TESSERACT":
+			ex=extract(img,quirks)
+		elif MODE=="PADDLE-OCR":
+			START("POCR Call")
+			ex=pocr.recognize(img).strip().replace("\n"," ")
+			END("POCR Call")
 		
 		START("PRINT")
 		#if charbag_diff(ex,current_text)>0.2:
@@ -358,14 +404,9 @@ def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True,qui
 
 	with open(out_html,"w",encoding="utf-8") as f:
 		f.write("\n".join(doc))
+	
+	print()
 
-quirk_g4_sub=ExtractionQuirks(
-		final_bg_white=False,
-		text_expansion_blur=10,
-		text_expansion_cutoff=48,
-		vscut_vthresh=252,
-		extra_median_filter=True)
-quirk_g4_dub = ExtractionQuirks()
 
 '''
 process_video(
@@ -376,23 +417,9 @@ process_video(
 	in_file='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】/S01E01 友谊是魔法（上）.mp4',
 	leave_log=True,
 	quirks=quirk_g4_sub)
+
+0/0
 '''
-if "--g4-dub" in sys.argv:
-	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
-	OUT_DIRECTORY='OUTDIR/'
-	WHITELIST='''
-	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
-	'''
-	QUIRKS=quirk_g4_dub
-elif "--g4-sub" in sys.argv:
-	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
-	OUT_DIRECTORY='OUTDIR_G4-SUB/'
-	WHITELIST='''
-	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
-	'''
-	QUIRKS=quirk_g4_sub
-else:
-	0/0
 
 
 
