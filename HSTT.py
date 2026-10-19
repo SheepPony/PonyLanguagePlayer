@@ -10,6 +10,8 @@ import time
 import os
 import os.path
 import json
+import dataclasses
+import sys
 
 DEBUG = False
 
@@ -89,7 +91,16 @@ def END(s):
 	time_accum[s]+=dt
 	currently_in=''
 
-def extract(pimg):
+@dataclasses.dataclass
+class ExtractionQuirks:
+	final_bg_white:bool = False
+	text_expansion_blur:int = 2
+	text_expansion_cutoff:int = 16
+	vscut_vthresh:int = 250
+	vscut_sthresh:int = 16
+	extra_median_filter:bool = False
+
+def extract(pimg,quirks):
 	# Edge Detect
 	START("Edge Detect")
 	ed_raw = pimg.filter(PIL.ImageFilter.FIND_EDGES)
@@ -167,34 +178,46 @@ def extract(pimg):
 	
 	START("Text Expand")
 	# Expand a bit
-	text_expanded = textonly.filter(PIL.ImageFilter.BoxBlur(2)).point(lambda x:(x>16)*255)
+	text_expanded = textonly.filter(PIL.ImageFilter.BoxBlur(quirks.text_expansion_blur)).point(lambda x:(x>quirks.text_expansion_cutoff)*255)
 	text_expanded3 = PIL.Image.merge("RGB",[text_expanded]*3)
+	if DEBUG:
+		text_expanded3.save("_ex_10__text_expanded3.png")
 	END("Text Expand")
 	
-	#tx_inv = text_expanded.point(lambda x:max(128-x,0))
-	#tx_inv3 = PIL.Image.merge("RGB",[tx_inv]*3)
+	
 	
 	START("Original Multiply")
 	orig_mult = PIL.ImageChops.multiply(pimg,text_expanded3)
-	#orig_mult = PIL.ImageChops.add(orig_mult,tx_inv3)
+	if quirks.final_bg_white:
+		tx_inv = text_expanded.point(lambda x:255-x)
+		tx_inv3 = PIL.Image.merge("RGB",[tx_inv]*3)
+		orig_mult = PIL.ImageChops.add(orig_mult,tx_inv3)
 	if DEBUG:
-		orig_mult.save("_ex_10__orig_mult.png")
+		orig_mult.save("_ex_11__orig_mult.png")
 	END("Original Multiply")
+	
+	
 	
 	START("HSV Split")
 	h,s,v = orig_mult.convert("HSV").split()
 	END("HSV Split")
 	
 	START("VS Cut")
-	vcut = v.point(lambda x:(x>250)*255)
-	scut = s.point(lambda x:(x<16)*255)
+	vcut = v.point(lambda x:(x>quirks.vscut_vthresh)*255)
+	scut = s.point(lambda x:(x<quirks.vscut_sthresh)*255)
 	
 	vscut = PIL.ImageChops.multiply(vcut,scut)
 	if DEBUG:
-		vscut.save("_ex_11__vscut.png")
+		vscut.save("_ex_12__vscut.png")
 	END("VS Cut")
 	
 	final_for_ocr = vscut
+	
+	if quirks.extra_median_filter:
+		median = vscut.filter(PIL.ImageFilter.MedianFilter(3))
+		if DEBUG:
+			median.save("_ex_13__median.png")
+		final_for_ocr = median
 	
 	'''
 	median_cut = vscut.filter(PIL.ImageFilter.MedianFilter(3))
@@ -267,7 +290,10 @@ def forcelen(s,l=40):
 		s=s[:(l-3)]+"..."
 	#assert len(s)==l
 	return s
-def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True):
+def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True,quirks=None):
+	
+	if quirks is None:
+		quirks = ExtractionQuirks()
 	
 	print_output = lambda s: print(" "+forcelen(s))
 	print_transient = lambda s: print(" "+forcelen(s)+"\r",end='',flush=True)
@@ -294,7 +320,7 @@ def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True):
 		img=get_video_frame(in_file,t)
 		END("Video Frame Get")
 		
-		ex=extract(img)
+		ex=extract(img,quirks)
 		
 		START("PRINT")
 		#if charbag_diff(ex,current_text)>0.2:
@@ -333,12 +359,43 @@ def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True):
 	with open(out_html,"w",encoding="utf-8") as f:
 		f.write("\n".join(doc))
 
+quirk_g4_sub=ExtractionQuirks(
+		final_bg_white=False,
+		text_expansion_blur=10,
+		text_expansion_cutoff=48,
+		vscut_vthresh=252,
+		extra_median_filter=True)
+quirk_g4_dub = ExtractionQuirks()
 
-IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
-OUT_DIRECTORY='OUTDIR/'
-WHITELIST='''
-/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
 '''
+process_video(
+	end_t=22*60,
+	start_t=0,
+	step_t=0.5,
+	out_html="SubTest.html",
+	in_file='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】/S01E01 友谊是魔法（上）.mp4',
+	leave_log=True,
+	quirks=quirk_g4_sub)
+'''
+if "--g4-dub" in sys.argv:
+	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
+	OUT_DIRECTORY='OUTDIR/'
+	WHITELIST='''
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
+	'''
+	QUIRKS=quirk_g4_dub
+elif "--g4-sub" in sys.argv:
+	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
+	OUT_DIRECTORY='OUTDIR_G4-SUB/'
+	WHITELIST='''
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
+	'''
+	QUIRKS=quirk_g4_sub
+else:
+	0/0
+
+
+
 WHITELIST=[i.strip() for i in WHITELIST.split("\n") if i.strip()]
 check_wl=lambda fp:(sum([fp.startswith(i) for i in WHITELIST])>0)
 #IN_VIDEO='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季/101 第1集 友谊的魔力（上）.mp4'
@@ -386,7 +443,8 @@ try:
 					step_t=0.5,
 					out_html=op,
 					in_file=fp,
-					leave_log=False)
+					leave_log=False,
+					quirks=quirk_g4_dub)
 				dt=time.monotonic()-st
 				print(F"Took {dt/60:.1f}min")
 except KeyboardInterrupt:
