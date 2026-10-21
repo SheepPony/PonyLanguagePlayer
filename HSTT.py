@@ -1,7 +1,5 @@
-import PIL.Image
-import PIL.ImageChops
-import PIL.ImageFilter
 
+# Stdlib
 import colorsys
 import numpy
 import subprocess
@@ -13,6 +11,15 @@ import os.path
 import json
 import dataclasses
 import sys
+
+# 3rd Party
+import PIL.Image
+import PIL.ImageChops
+import PIL.ImageFilter
+
+# Project
+import media
+
 
 @dataclasses.dataclass
 class ExtractionQuirks:
@@ -36,7 +43,7 @@ print()
 print("Available args:")
 print("  --g4-dub --g4-sub")
 print("  --tesseract --paddle-ocr")
-print("  --finestep --debug --leave-log")
+print("  --debug --leave-log")
 print()
 
 args=list(sys.argv[1:])
@@ -48,27 +55,17 @@ def arg_consume(s):
 	else:
 		return False
 
-if arg_consume("--finestep"):
-	FINESTEP = True
-else:
-	FINESTEP = False
 
 if arg_consume("--g4-dub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
-	if FINESTEP:
-		OUT_DIRECTORY='OUTDIR_G4-DUB-FINE/'
-	else:
-		OUT_DIRECTORY='OUTDIR_G4-DUB/'
+	OUT_DIRECTORY='OUTDIR_G4-DUB/'
 	WHITELIST='''
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
 	'''
 	QUIRKS=quirk_g4_dub
 elif arg_consume("--g4-sub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
-	if FINESTEP:
-		OUT_DIRECTORY='OUTDIR_G4-SUB-FINE/'
-	else:
-		OUT_DIRECTORY='OUTDIR_G4-SUB/'
+	OUT_DIRECTORY='OUTDIR_G4-SUB/'
 	WHITELIST='''
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
 	'''
@@ -99,22 +96,13 @@ if args:
 	print("Unconsumed args!",args)
 	sys.exit(1)
 
+FRAME_BATCH_SIZE = 50
+HALFCUT = True
+STEPSIZE = 0.1
 
 if MODE=="PADDLE-OCR":
 	os.nice(18)
 	import pocr
-
-def get_video_frame(fp,sec):
-	so=subprocess.check_output(
-		["ffmpeg",
-		 "-hide_banner", "-loglevel", "error",
-		 "-ss",str(sec),
-		 "-i",fp,
-		 "-frames:v","1",
-		 "-c:v","bmp",
-		 "-f","image2pipe","-"])
-	bio = io.BytesIO(so)
-	return PIL.Image.open(bio)
 
 def isolate_hard_grays(img):
 	THRESH = 4
@@ -130,14 +118,6 @@ def isolate_hard_grays(img):
 		mlt.save("_93_mlt.png")
 	return mlt
 
-def ffprobe(fp):
-	args=[
-		"ffprobe",
-		"-v","quiet",
-		"-print_format","json",
-		"-show_format","-show_streams",
-		fp]
-	return json.loads(subprocess.check_output(args).decode())
 
 
 time_accum=dict()
@@ -299,7 +279,7 @@ def extract(pimg,quirks):
 	
 	return outstr
 
-def charbag_diff(a,b):
+def charbag_diff_OLD(a,b):
 	allchar = set(list(a)+list(b))
 	
 	charcount=0
@@ -316,6 +296,22 @@ def charbag_diff(a,b):
 		return 0
 	return diffsum/charcount
 
+def charbag_diff(a,b):
+	# Remove one char at a time from both strings.
+	# difference = chars left at end / total chars at beginning
+	cset = set(a+b)
+	charcount=len(a)+len(b)
+	
+	diffsum=0
+	for c in cset:
+		diffsum += abs(a.count(c)-b.count(c))
+		
+	if charcount==0:
+		return 0
+	return diffsum/charcount
+	
+#print(charbag_diff("asdf","dfghjkl"))
+
 def forcelen(s,l=40):
 	if len(s)<l:
 		s+=" "*((l-len(s))*2) # Make sure we erase double-width chars as well
@@ -325,7 +321,7 @@ def forcelen(s,l=40):
 	return s
 def process_video(*,
 		end_t,step_t,start_t=0.0,
-		out_html,in_file,
+		out_json,out_html,in_file,
 		leave_log=True,quirks=None):
 	
 	if quirks is None:
@@ -335,6 +331,13 @@ def process_video(*,
 	print_transient = lambda s: print(" "+forcelen(s)+"\r",end='',flush=True)
 	if not leave_log:
 		print_output=print_transient
+	
+	result_json=dict()
+	result_json["input_file"]=in_file
+	result_json["start_time"]=start_t
+	result_json["end_time"]=end_t
+	result_json["step_size"]=step_t
+	result_json["raw_lines"]=[]
 	
 	doc=[]
 	doc.append('<!DOCTYPE html>')
@@ -347,14 +350,28 @@ def process_video(*,
 	t=start_t
 	current_text=''
 	current_dialog=set()
+	frames_buffer=[]
 	while t<end_t:
 		m=math.floor(t/60)
 		s=t-(m*60)
 		ts = F"{m:02d}:{s:04.1f}"
 		
 		START("Video Frame Get")
-		img=get_video_frame(in_file,t)
+		if not frames_buffer:
+			frames_buffer=[]
+			for f in media.get_video_frames(
+					filepath=in_file,
+					start_second=t,
+					fps=(1/step_t),
+					framecount = FRAME_BATCH_SIZE):
+				if HALFCUT:
+					frames_buffer.append(
+						f.crop([0,f.height//2,f.width,f.height]))
+				else:
+					frames_buffer.append(f)
+		img = frames_buffer.pop(0)
 		END("Video Frame Get")
+		
 		
 		if MODE=="TESSERACT":
 			ex=extract(img,quirks)
@@ -363,10 +380,15 @@ def process_video(*,
 			ex=pocr.recognize(img).strip().replace("\n"," ")
 			END("POCR Call")
 		
+		
+		empty=False
+		start_of_dialog=False
+		seen_before=False
 		START("PRINT")
 		#if charbag_diff(ex,current_text)>0.2:
 		if ex=='':
 			print_transient(F"{ts} 0")
+			empty=True
 		elif ex != current_text:
 			if charbag_diff(ex,current_text)>0.5:
 				# New dialog
@@ -379,7 +401,9 @@ def process_video(*,
 				print_output(F"{ts} * {current_text}")
 				doc.append(F"<br>")
 				doc.append(F"{ts} {current_text}<br>")
+				start_of_dialog=True
 			elif current_text in current_dialog:
+				seen_before=True
 				print_transient(F"{ts} X")
 			else:
 				print_output(F"{ts} ^ {current_text}")
@@ -387,9 +411,13 @@ def process_video(*,
 			current_dialog.add(current_text)
 			
 		else:
+			seen_before=True
 			print_transient(F"{ts} =")
-
 		END("PRINT")
+		
+		result_json["raw_lines"].append({
+			"timestamp":t,
+			"text":ex})
 		
 		t+=step_t
 
@@ -399,6 +427,32 @@ def process_video(*,
 
 	with open(out_html,"w",encoding="utf-8") as f:
 		f.write("\n".join(doc))
+		
+	
+	grouped_lines=[]
+	last_line=''
+	for line in result_json["raw_lines"]:
+		ts=line["timestamp"]
+		text = line["text"].strip()
+		
+		if text: # Skip over empty lines.
+			new_group = \
+				(not grouped_lines) or \
+				(charbag_diff(last_line,text)>0.3) \
+				or (not last_line)
+			if new_group:
+				grouped_lines.append({
+					"texts":[],
+					"start":ts-(step_t/2)})
+			if text not in grouped_lines[-1]["texts"]:
+				grouped_lines[-1]["texts"].append(text)
+			grouped_lines[-1]["end"]=ts+(step_t/2)
+		
+		last_line=text
+	result_json["grouped_lines"]=grouped_lines
+	
+	with open(out_json,"w",encoding="utf-8") as f:
+		json.dump(result_json,f,indent=2,ensure_ascii=False)
 	
 	print()
 
@@ -426,27 +480,31 @@ try:
 				continue
 			rp = os.path.relpath(fp,IN_DIRECTORY)
 			pp = os.path.splitext(rp)[0]
-			op = os.path.join(OUT_DIRECTORY,pp+".html")
+			oj = os.path.join(OUT_DIRECTORY,pp+".json")
+			oh = os.path.join(OUT_DIRECTORY,pp+".html")
 			
+			assert os.path.exists(oj) == os.path.exists(oh)
 			
-			if os.path.exists(op):
+			if os.path.exists(oh):
 				print("Skip existing",rp)
 			else:
 				st=time.monotonic()
-				dur = float(ffprobe(fp)["format"]["duration"])
+				dur = float(media.ffprobe(fp)["format"]["duration"])
 				print()
 				print("Process video")
 				print("  In Video",fp)
-				print("  Out HTML",op)
+				print("  Out JSON",oj)
+				print("  Out HTML",oh)
 				print("  Duration",dur)
 				
 				process_video(
 					end_t=dur-20,
-					step_t=(0.2 if FINESTEP else 0.5),
-					out_html=op,
+					step_t=STEPSIZE,
+					out_json=oj,
+					out_html=oh,
 					in_file=fp,
 					leave_log=LEAVE_LOG,
-					quirks=quirk_g4_dub)
+					quirks=QUIRKS)
 				dt=time.monotonic()-st
 				print(F"Took {dt/60:.1f}min")
 except KeyboardInterrupt:

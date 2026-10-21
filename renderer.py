@@ -1,0 +1,408 @@
+import sys
+import json
+import html
+import threading
+import http.server
+import math
+import subprocess
+import os
+
+jpath = sys.argv[1]
+print("Read JSON at",jpath)
+assert jpath.endswith(".json")
+with open(jpath,"r",encoding="utf-8") as f:
+	jdat = json.load(f)
+print("  Loaded!")
+
+vpath = jdat["input_file"] #sys.argv[2]
+print("Read video at",vpath)
+#with open(vpath,"rb") as f:
+#	vdat = f.read()
+TMPFILE_PATH="/tmp/ramdisk0/HSTT_Renderer_tmpout.mp4"
+print("  Remuxing...")
+subprocess.run(
+	["ffmpeg",
+	 "-hide_banner", "-loglevel", "error",
+	 "-i",vpath,
+	 "-c:v","copy",
+	 "-c:a","copy",
+	 "-f","mp4",
+	 "-y",TMPFILE_PATH],check=True)
+with open(TMPFILE_PATH,"rb") as f:
+	vdat = f.read()
+os.remove(TMPFILE_PATH)
+print("  Loaded!")
+
+print("Build page...")
+css='''
+*{
+	padding:0;
+	margin:0;
+}
+body{
+	font-family: "Noto Sans CJK SC";
+	font-size:16px;
+	width:100%;
+	height:100%;
+	background:#444;
+}
+#root-container{
+	position:absolute;
+	inset:0;
+	padding:0.5em;
+	display:flex;
+	flex-direction:row-reverse;
+	align-items:stretch;
+	justify-content:space-around;
+	gap:0.5em;
+}
+#vcol{
+	flex-shrink:1;
+	flex-grow:1;
+	display:flex;
+	flex-direction:column;
+	gap:0.5em;
+}
+#vplayer{
+	width:100%;
+	aspect-ratio: calc( 16 / 9 );
+	flex-shrink:0;
+	flex-grow:0;
+}
+#controls-container{
+	border: 1px solid black;
+	background:#BBB;
+	flex-grow:0;
+	flex-shrink:0;
+	padding:0.5em;
+	display:flex;
+	flex-direction:row;
+	flex-wrap:wrap;
+	gap:0.2em;
+	align-items: flex-start;
+	justify-content: flex-start;
+	align-content: flex-start;
+}
+#stats-container{
+	flex-shrink:0;
+	flex-grow:1;
+	border: 1px solid black;
+	background:#AAA;
+	color: #333;
+	padding:0.5em;
+}
+#groups-container{
+	width:min(50vw,50em);
+	flex-shrink:0;
+	flex-grow:0;
+	height:100%;
+	display:flex;
+	flex-direction:column;
+	align-items:stretch;
+	gap:1.0em;
+	overflow:scroll;
+}
+.group-entry{
+	border: 2px solid transparent;
+	padding-left:0.4em;
+	padding-top:0.2em;
+	padding-bottom:0.4em;
+	padding-right:0.4em;
+	background:#EEE;
+	display:flex;
+	flex-direction:column;
+	align-items:stretch;
+	gap:0.2em;
+}
+.group-entry:not(.ge-active){
+	opacity:0.7;
+}
+.group-entry.ge-active{
+	border: 2px solid red;
+}
+.time-line{
+	font-size:1.0em;
+	font-weight:700;
+}
+.lines-container{
+	display:flex;
+	flex-direction:row;
+	align-items:center;
+	gap:0.2em;
+}
+.lc-btn{
+	flex-grow:0;
+	flex-shrink:0;
+	width:2.0em;
+	height:2.0em;
+	border: 1px solid black;
+	background:#333;
+	color:#EEE;
+	cursor:pointer;
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	font-weight:700;
+}
+.lc-btn span{
+	transform: scale(1.8) translateY(-0.1em);
+}
+.lines-list{
+	display:flex;
+	flex-grow:1;
+	flex-shrink:1;
+	flex-direction:column;
+	align-items:stretch;
+	font-size:1.2em;
+}
+.button{
+	cursor:pointer;
+	font-weight:700;
+	padding:0.2em;
+	border-radius:0.1em;
+	border: 1px solid black;
+	background:#EEE;
+	user-select: none;
+}
+'''
+doc=[]
+doc.append('<!DOCTYPE html>')
+doc.append('<head>')
+doc.append('<meta charset="UTF-8">')
+doc.append('<style>\n'+css+'\n</style>')
+doc.append('</head>')
+doc.append('<body lang="zh">')
+doc.append('<div id="root-container">')
+doc.append('<div id="vcol">')
+doc.append('<video id="vplayer" controls>')
+doc.append('<source src="video.mp4" type="video/mp4">')
+doc.append('</video>')
+doc.append('<div id="controls-container">')
+doc.append('<div class="button" onclick="increase_pad();">Increase Padding</div>')
+doc.append('<div class="button" onclick="decrease_pad();">Decrease Padding</div>')
+doc.append('<div class="button" onclick="video_free();">Free-Play Video</div>')
+doc.append('<div class="button" onclick="video_jog(-5.0);">-5s</div>')
+doc.append('<div class="button" onclick="video_jog(-1.0);">-1s</div>')
+doc.append('<div class="button" onclick="video_jog(+1.0);">+1s</div>')
+doc.append('<div class="button" onclick="video_jog(+5.0);">+5s</div>')
+doc.append('</div>')
+doc.append('<div id="stats-container">')
+doc.append('</div>')
+doc.append('</div>')
+doc.append('<div id="groups-container">')
+
+def fmt_time(t):
+	m = math.floor(t/60)
+	s= t- m*60
+	return F"{m:02d}:{s:04.1f}"
+
+embed_json='['
+gid=0
+for g in jdat["grouped_lines"]:
+	gid+=1
+	st=fmt_time(g["start"])
+	et=fmt_time(g["end"])
+	divid=F"G{gid:04d}"
+	
+	
+	embed_json+=json.dumps({
+		"start":g["start"],
+		"end":g["end"],
+		"groupID":divid})+",\n"
+	
+	doc.append(F'<div class="group-entry" id="{divid}">')
+	
+	doc.append('<div class="time-line">')
+	doc.append(st+" ~ "+et)
+	doc.append('</div>')
+	
+	doc.append('<div class="lines-container">')
+	doc.append('<div class="lc-btn lc-loop"><span>⟳</span></div>')
+	doc.append('<div class="lc-btn lc-play"><span>⇥</span></div>')
+	doc.append('<div class="lc-btn lc-jump"><span>↷</span></div>')
+	doc.append('<div style="width:0.1em;"></div>')
+	doc.append('<div class="lines-list">')
+	for l in g["texts"]:
+		doc.append('<div class="line-entry">')
+		doc.append(html.escape(l))
+		doc.append('</div>')
+	doc.append('</div>')
+	doc.append('</div>')
+	
+	doc.append('</div>')
+doc.append('</div>')
+doc.append('</div>')
+
+embed_json+=']'
+
+js=''
+js+=F'let data={embed_json};\n'
+js+= 'let vplayer = document.getElementById("vplayer");\n'
+js+= 'let stats_div = document.getElementById("stats-container");\n'
+js+= 'let group_index=0;\n'
+js+= 'let play_mode="FREE";\n'
+js+= 'let video_pad=0.10;\n'
+js+='''
+function update_status(){
+	stats_div.innerHTML=
+		"Play Mode "+play_mode+"<br>"+
+		"Video Padding "+video_pad.toFixed(2)+"<br>";
+}
+update_status();
+'''
+js+='''
+vplayer.addEventListener("timeupdate",(e)=>{
+	let t=vplayer.currentTime;
+	let g=data[group_index];
+	if (play_mode=="FREE"){
+		//nothing
+	}else if (play_mode=="SINGLE"){
+		if (!vplayer.paused){
+			if (t>(g.end+video_pad)){
+				vplayer.currentTime=g.end-0.2;
+				vplayer.pause()
+			}
+		}
+	}else if (play_mode=="LOOP"){
+		if (t>(g.end+video_pad)){
+			vplayer.currentTime=(g.start-video_pad);
+		}
+	}
+});
+'''
+js+='''
+function set_group_idx(idx){
+	if (idx<0) idx=0;
+	if (idx>=data.length) idx=data.length-1;
+	
+	// Old group
+	let og=data[group_index];
+	let ogdiv=document.getElementById(og.groupID);
+	ogdiv.classList.remove("ge-active");
+	
+	// New group
+	group_index=idx;
+	let ng=data[group_index];
+	let ngdiv=document.getElementById(ng.groupID);
+	ngdiv.classList.add("ge-active");
+	
+}
+set_group_idx(0);
+'''
+js+='''
+for (let i=0;i<data.length;i++){
+	let g=data[i];
+	
+	let play_btn=document.querySelector("#"+g.groupID+" .lc-play");
+	play_btn.addEventListener("click",()=>{
+		set_group_idx(i);
+		vplayer.play();
+		if (vplayer.currentTime > (g.start-video_pad)){
+			vplayer.currentTime = (g.start-video_pad);
+		}
+		play_mode="SINGLE";
+		update_status()
+	});
+	
+	let jump_btn=document.querySelector("#"+g.groupID+" .lc-jump");
+	jump_btn.addEventListener("click",()=>{
+		set_group_idx(i);
+		vplayer.play();
+		vplayer.currentTime = (g.start-video_pad);
+		play_mode="SINGLE";
+		update_status()
+	});
+	
+	let loop_btn=document.querySelector("#"+g.groupID+" .lc-loop");
+	loop_btn.addEventListener("click",()=>{
+		set_group_idx(i);
+		vplayer.play();
+		play_mode="LOOP";
+		update_status()
+	});
+}
+'''
+js+='''
+function increase_pad(){
+	video_pad+=0.05;
+	update_status();
+}
+'''
+js+='''
+function decrease_pad(){
+	video_pad-=0.05;
+	update_status();
+}
+'''
+js+='''
+function video_free(){
+	play_mode="FREE";
+	update_status();
+}
+'''
+js+='''
+function video_jog(delta){
+	vplayer.currentTime = vplayer.currentTime+delta;
+	update_status();
+}
+'''
+
+doc.append(F'<script>\n{js}\n</script>')
+doc.append('</body>')
+doc.append('</html>')
+
+doc_encoded=("\n".join(doc)).encode("utf-8")
+
+print("  Built!")
+
+class PageServer(threading.Thread):
+	def __init__(self,*args,
+			  port_number=44510,
+			  **kwargs):
+		super().__init__(*args,**kwargs)
+		self._alive=True
+		self._pn=port_number
+		self._last_served=0
+		
+		
+		outer_self=self
+		class ReqHandler(http.server.BaseHTTPRequestHandler):
+			def log_message(self, format, *args): #STFU
+				return
+			def do_GET(self):
+				#print("GET",self.path)
+				#Send headers
+				self.send_response(http.server.HTTPStatus.OK)
+				self.end_headers()
+				path_split=self.path.split("?")
+				path=path_split[0][1:] #throw away the first /
+				
+				if path=="": #main page
+					#Send html
+					self.wfile.write(doc_encoded)
+				#Favicon
+				elif path=="favicon.ico":
+					pass
+				elif path=="video.mp4":
+					self.wfile.write(vdat)
+				else:
+					print("  Unknown path",path)
+		self._serv=http.server.ThreadingHTTPServer(('',port_number),ReqHandler)
+		
+	def die(self):
+		if self._serv is not None:
+			self._serv.shutdown()
+	def run(self):
+		self._serv.serve_forever()
+		
+PORT=44510
+print("Starting server...")
+print(F"http://localhost:{PORT}")
+ps=PageServer(port_number=PORT)
+ps.start()
+print("  Started!")
+
+input("Enter to exit.")
+ps.die()
+
+print("Terminated!")
