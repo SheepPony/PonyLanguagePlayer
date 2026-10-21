@@ -124,9 +124,6 @@ def isolate_hard_grays(img):
 	sf = s.point(lambda x:(x<THRESH)*255)
 	vf = v.point(lambda x:(x<THRESH or x>(255-THRESH))*255)
 	mlt = PIL.ImageChops.multiply(sf,vf)
-	#img = PIL.Image.merge("HSV",[h,s,v])
-	#npa = numpy.array(oimg)
-	#nimg = PIL.Image.fromarray(npa)
 	if DEBUG:
 		sf.save("_91_sf.png")
 		vf.save("_92_vf.png")
@@ -142,23 +139,6 @@ def ffprobe(fp):
 		fp]
 	return json.loads(subprocess.check_output(args).decode())
 
-#img = PIL.Image.open("vlcsnap-2026-10-19-22h52m47s034.png")
-#img = PIL.Image.open("vlcsnap-2026-10-19-23h18m31s147.png")
-#img = PIL.Image.open("vlcsnap-2026-10-19-23h18m34s556.png")
-
-
-'''
-blr = mlt.filter(PIL.ImageFilter.BoxBlur(16)).point(lambda x:(x>4)*255)
-blr3 = PIL.Image.merge("RGB",[blr]*3)
-expn = PIL.ImageChops.multiply(img,blr3)
-blr.save("_11_blr.png")
-expn.save("_12_expn.png")
-
-exv=expn.convert("HSV").getchannel("V")
-exv.save("_21_exv.png")
-tsh = exv.point(lambda x:(x>250)*255)
-tsh.save("_22_tsh.png")
-'''
 
 time_accum=dict()
 currently_in=''
@@ -300,19 +280,6 @@ def extract(pimg,quirks):
 			median.save("_ex_13__median.png")
 		final_for_ocr = median
 	
-	'''
-	median_cut = vscut.filter(PIL.ImageFilter.MedianFilter(3))
-	if DEBUG:
-		median_cut.save("_ex_12__median_cut.png")
-	'''
-	
-	'''
-	feixi = feix.point(lambda x:255-x)
-	feixi3 = PIL.Image.merge("RGB",[feixi]*3)
-	feioa = PIL.ImageChops.add(feio,feixi3)
-	feioa.save("_40_feioa.png")
-	'''
-	
 	START("PNG Export")
 	bio = io.BytesIO()
 	final_for_ocr.save(bio,"PNG")
@@ -349,21 +316,6 @@ def charbag_diff(a,b):
 		return 0
 	return diffsum/charcount
 
-'''
-print("A",charbag_diff("abc","cba"))
-print("B",charbag_diff("abc",""))
-print("C",charbag_diff("abc","cde"))
-print("D",charbag_diff("abc","def"))
-print("E",charbag_diff("abcabc","cba"))
-print("F",charbag_diff("",""))
-'''
-
-
-
-#START_T=40
-#END_T=50
-#STEP_T=0.5
-
 def forcelen(s,l=40):
 	if len(s)<l:
 		s+=" "*((l-len(s))*2) # Make sure we erase double-width chars as well
@@ -371,7 +323,10 @@ def forcelen(s,l=40):
 		s=s[:(l-3)]+"..."
 	#assert len(s)==l
 	return s
-def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True,quirks=None):
+def process_video(*,
+		end_t,step_t,start_t=0.0,
+		out_html,in_file,
+		leave_log=True,quirks=None):
 	
 	if quirks is None:
 		quirks = ExtractionQuirks()
@@ -448,28 +403,8 @@ def process_video(*,end_t,step_t,out_html,in_file,start_t=0.0,leave_log=True,qui
 	print()
 
 
-'''
-process_video(
-	end_t=22*60,
-	start_t=0,
-	step_t=0.5,
-	out_html="SubTest.html",
-	in_file='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】/S01E01 友谊是魔法（上）.mp4',
-	leave_log=True,
-	quirks=quirk_g4_sub)
-
-0/0
-'''
-
-
-
 WHITELIST=[i.strip() for i in WHITELIST.split("\n") if i.strip()]
 check_wl=lambda fp:(sum([fp.startswith(i) for i in WHITELIST])>0)
-#IN_VIDEO='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季/101 第1集 友谊的魔力（上）.mp4'
-#START_T=0
-#END_T=21*60
-#STEP_T=0.5
-#OUT_HTML="HSTT_OUT.html"
 
 try:
 	for bdp,dns,fns in os.walk(IN_DIRECTORY):
