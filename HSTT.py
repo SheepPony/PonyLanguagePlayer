@@ -1,6 +1,7 @@
 import PIL.Image
 import PIL.ImageChops
 import PIL.ImageFilter
+
 import colorsys
 import numpy
 import subprocess
@@ -29,35 +30,74 @@ quirk_g4_sub=ExtractionQuirks(
 		extra_median_filter=True)
 quirk_g4_dub = ExtractionQuirks()
 
-if "--g4-dub" in sys.argv:
+print("HardSubToText")
+print()
+
+print("Available args:")
+print("  --g4-dub --g4-sub")
+print("  --tesseract --paddle-ocr")
+print("  --finestep --debug --leave-log")
+print()
+
+args=list(sys.argv[1:])
+print(args)
+def arg_consume(s):
+	if s in args:
+		args.remove(s)
+		return True
+	else:
+		return False
+
+if arg_consume("--finestep"):
+	FINESTEP = True
+else:
+	FINESTEP = False
+
+if arg_consume("--g4-dub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
-	OUT_DIRECTORY='OUTDIR_G4-DUB/'
+	if FINESTEP:
+		OUT_DIRECTORY='OUTDIR_G4-DUB-FINE/'
+	else:
+		OUT_DIRECTORY='OUTDIR_G4-DUB/'
 	WHITELIST='''
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
 	'''
 	QUIRKS=quirk_g4_dub
-elif "--g4-sub" in sys.argv:
+elif arg_consume("--g4-sub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
-	OUT_DIRECTORY='OUTDIR_G4-SUB/'
+	if FINESTEP:
+		OUT_DIRECTORY='OUTDIR_G4-SUB-FINE/'
+	else:
+		OUT_DIRECTORY='OUTDIR_G4-SUB/'
 	WHITELIST='''
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
 	'''
 	QUIRKS=quirk_g4_sub
 else:
-	0/0
+	print("Supply one of: --g4-dub --g4-sub")
+	sys.exit(1)
 
-if "--tesseract" in sys.argv:
+if arg_consume("--tesseract"):
 	MODE = "TESSERACT"
-elif "--paddle-ocr" in sys.argv:
+elif arg_consume("--paddle-ocr"):
 	MODE="PADDLE-OCR"
 else:
-	0/0
+	print("Supply either --tesseract or --paddle-ocr")
+	sys.exit(1)
 
-if "--debug" in sys.argv:
+if arg_consume("--debug"):
 	DEBUG = True
 else:
 	DEBUG = False
 
+if arg_consume("--leave-log"):
+	LEAVE_LOG = True
+else:
+	LEAVE_LOG = False
+
+if args:
+	print("Unconsumed args!",args)
+	sys.exit(1)
 
 
 if MODE=="PADDLE-OCR":
@@ -467,10 +507,10 @@ try:
 				
 				process_video(
 					end_t=dur-20,
-					step_t=0.5,
+					step_t=(0.2 if FINESTEP else 0.5),
 					out_html=op,
 					in_file=fp,
-					leave_log=False,
+					leave_log=LEAVE_LOG,
 					quirks=quirk_g4_dub)
 				dt=time.monotonic()-st
 				print(F"Took {dt/60:.1f}min")
