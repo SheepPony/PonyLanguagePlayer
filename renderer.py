@@ -120,6 +120,9 @@ body{
 .group-entry.ge-active{
 	border: 2px solid red;
 }
+.group-entry.ge-playing{
+	background:#FDD;
+}
 .time-line{
 	font-size:1.0em;
 	font-weight:700;
@@ -217,9 +220,11 @@ for g in jdat["grouped_lines"]:
 	doc.append('</div>')
 	
 	doc.append('<div class="lines-container">')
+	doc.append('<div class="lc-btn lc-a"><span>A</span></div>')
+	doc.append('<div class="lc-btn lc-b"><span>B</span></div>')
 	doc.append('<div class="lc-btn lc-loop"><span>⟳</span></div>')
 	doc.append('<div class="lc-btn lc-play"><span>⇥</span></div>')
-	doc.append('<div class="lc-btn lc-jump"><span>↷</span></div>')
+	doc.append('<div class="lc-btn lc-jump"><span>↶</span></div>')
 	doc.append('<div style="width:0.1em;"></div>')
 	doc.append('<div class="lines-list">')
 	for l in g["texts"]:
@@ -239,55 +244,124 @@ js=''
 js+=F'let data={embed_json};\n'
 js+= 'let vplayer = document.getElementById("vplayer");\n'
 js+= 'let stats_div = document.getElementById("stats-container");\n'
-js+= 'let group_index=0;\n'
+js+= 'let group_index_start=0;\n'
+js+= 'let group_index_end=0;\n'
 js+= 'let play_mode="FREE";\n'
 js+= 'let video_pad=0.10;\n'
 js+='''
 function update_status(){
 	stats_div.innerHTML=
 		"Play Mode "+play_mode+"<br>"+
-		"Video Padding "+video_pad.toFixed(2)+"<br>";
+		"Video Padding "+video_pad.toFixed(2)+"<br>"+
+		"Video Time "+vplayer.currentTime.toFixed(2);
 }
 update_status();
 '''
 js+='''
+let lastPlayingGroupIndex=0;
 vplayer.addEventListener("timeupdate",(e)=>{
 	let t=vplayer.currentTime;
-	let g=data[group_index];
+	let tStart = data[group_index_start].start;
+	let tEnd = data[group_index_end].end;
 	if (play_mode=="FREE"){
 		//nothing
 	}else if (play_mode=="SINGLE"){
 		if (!vplayer.paused){
-			if (t>(g.end+video_pad)){
-				vplayer.currentTime=g.end-0.2;
+			if (t>(tEnd+video_pad)){
+				vplayer.currentTime=tEnd-0.2;
 				vplayer.pause()
 			}
 		}
 	}else if (play_mode=="LOOP"){
-		if (t>(g.end+video_pad)){
-			vplayer.currentTime=(g.start-video_pad);
+		if (t>(tEnd+video_pad)){
+			vplayer.currentTime=(tStart-video_pad);
 		}
 	}
+	
+	// If in LOOP or SINGLE mode, hold t at the end for a second.
+	// This stops annoying split-second flashes at loop points.
+	// Same with the beginning of the loop, only for LOOP mode.
+	// Kinda hacky, there's probably a better way.
+	let playingT=t;
+	if ((play_mode=="LOOP") || (play_mode=="SINGLE")){
+		if ((tEnd<playingT) && (playingT<(tEnd+1.0))) playingT=tEnd-0.001;
+	}
+	if (play_mode=="LOOP"){
+		if (((tStart-1.0)<playingT) && (playingT<tStart)) playingT=tStart+0.001;
+	}
+	if (lastPlayingGroupIndex!==null){
+		document.getElementById(
+			data[lastPlayingGroupIndex].groupID).classList.remove("ge-playing");
+	}
+	let playingGroupIndex = timeToGroupIndex(playingT);
+	if (playingGroupIndex!==null){
+		document.getElementById(
+			data[playingGroupIndex].groupID).classList.add("ge-playing");
+	}
+	lastPlayingGroupIndex=playingGroupIndex;
+	
+	update_status();
 });
 '''
 js+='''
+function set_group_range(a,b){
+	if (a<0) a=0;
+	if (a>=data.length) a=data.length-1;
+	if (b<0) b=0;
+	if (b>=data.length) b=data.length-1;
+	
+	for(let i=group_index_start;i<=group_index_end;i++){
+		let g=data[i];
+		let gdiv=document.getElementById(g.groupID);
+		gdiv.classList.remove("ge-active");
+	}
+	
+	group_index_start=a;
+	group_index_end=b;
+	
+	for(let i=group_index_start;i<=group_index_end;i++){
+		let g=data[i];
+		let gdiv=document.getElementById(g.groupID);
+		gdiv.classList.add("ge-active");
+	}
+}
 function set_group_idx(idx){
-	if (idx<0) idx=0;
-	if (idx>=data.length) idx=data.length-1;
-	
-	// Old group
-	let og=data[group_index];
-	let ogdiv=document.getElementById(og.groupID);
-	ogdiv.classList.remove("ge-active");
-	
-	// New group
-	group_index=idx;
-	let ng=data[group_index];
-	let ngdiv=document.getElementById(ng.groupID);
-	ngdiv.classList.add("ge-active");
-	
+	set_group_range(idx,idx);
 }
 set_group_idx(0);
+
+function set_group_start(idx){
+	if (idx>group_index_end){
+		set_group_range(idx,idx);
+	}else{
+		set_group_range(idx,group_index_end);
+	}
+}
+function set_group_end(idx){
+	if (idx<group_index_start){
+		set_group_range(idx,idx);
+	}else{
+		set_group_range(group_index_start,idx);
+	}
+}
+'''
+js+='''
+function timeToGroupIndex(t){
+	return ttgiBS(t,0,data.length-1);
+}
+function ttgiBS(t,lowIndex,highIndex){ 
+	// Result will be in between low and high, both inclusive!
+	if (lowIndex>highIndex) return null;
+	
+	let centerIndex=Math.round((lowIndex+highIndex)/2);
+	let centerGroup=data[centerIndex];
+	
+	if (t<centerGroup.start)
+		return ttgiBS(t,lowIndex,centerIndex-1);
+	else if (t>centerGroup.end)
+		return ttgiBS(t,centerIndex+1,highIndex);
+	else return centerIndex;
+}
 '''
 js+='''
 for (let i=0;i<data.length;i++){
@@ -306,16 +380,28 @@ for (let i=0;i<data.length;i++){
 	
 	let jump_btn=document.querySelector("#"+g.groupID+" .lc-jump");
 	jump_btn.addEventListener("click",()=>{
-		set_group_idx(i);
-		vplayer.play();
 		vplayer.currentTime = (g.start-video_pad);
-		play_mode="SINGLE";
 		update_status()
 	});
 	
 	let loop_btn=document.querySelector("#"+g.groupID+" .lc-loop");
 	loop_btn.addEventListener("click",()=>{
 		set_group_idx(i);
+		vplayer.play();
+		play_mode="LOOP";
+		update_status()
+	});
+	
+	let a_btn=document.querySelector("#"+g.groupID+" .lc-a");
+	a_btn.addEventListener("click",()=>{
+		set_group_start(i);
+		vplayer.play();
+		play_mode="LOOP";
+		update_status()
+	});
+	let b_btn=document.querySelector("#"+g.groupID+" .lc-b");
+	b_btn.addEventListener("click",()=>{
+		set_group_end(i);
 		vplayer.play();
 		play_mode="LOOP";
 		update_status()
