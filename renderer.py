@@ -188,6 +188,14 @@ doc.append('<div class="button" onclick="video_jog(-5.0);">-5s</div>')
 doc.append('<div class="button" onclick="video_jog(-1.0);">-1s</div>')
 doc.append('<div class="button" onclick="video_jog(+1.0);">+1s</div>')
 doc.append('<div class="button" onclick="video_jog(+5.0);">+5s</div>')
+doc.append('<div class="button" onclick="video_set_speed(1.0);">100%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.9);">90%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.8);">80%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.7);">70%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.6);">60%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.5);">50%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.4);">40%</div>')
+doc.append('<div class="button" onclick="video_set_speed(0.3);">30%</div>')
 doc.append('</div>')
 doc.append('<div id="stats-container">')
 doc.append('</div>')
@@ -253,7 +261,8 @@ function update_status(){
 	stats_div.innerHTML=
 		"Play Mode "+play_mode+"<br>"+
 		"Video Padding "+video_pad.toFixed(2)+"<br>"+
-		"Video Time "+vplayer.currentTime.toFixed(2);
+		"Video Time "+vplayer.currentTime.toFixed(2)+"<br>"+
+		"Video Speed "+(vplayer.playbackRate*100).toFixed(1)+"%<br>";
 }
 update_status();
 '''
@@ -432,7 +441,12 @@ function video_jog(delta){
 	update_status();
 }
 '''
-
+js+='''
+function video_set_speed(s){
+	vplayer.playbackRate = s;
+	update_status();
+}
+'''
 doc.append(F'<script>\n{js}\n</script>')
 doc.append('</body>')
 doc.append('</html>')
