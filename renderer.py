@@ -6,6 +6,7 @@ import http.server
 import math
 import subprocess
 import os
+import random
 
 jpath = sys.argv[1]
 print("Read JSON at",jpath)
@@ -228,12 +229,20 @@ for g in jdat["grouped_lines"]:
 	doc.append('</div>')
 	
 	doc.append('<div class="lines-container">')
+	doc.append('<div class="lc-btn lc-jump"><span>↶</span></div>')
+	
+	doc.append('<div style="width:0.1em;"></div>')
+	
+	doc.append('<div class="lc-btn lc-s"><span>S</span></div>')
 	doc.append('<div class="lc-btn lc-a"><span>A</span></div>')
 	doc.append('<div class="lc-btn lc-b"><span>B</span></div>')
+	
+	doc.append('<div style="width:0.1em;"></div>')
+	
 	doc.append('<div class="lc-btn lc-loop"><span>⟳</span></div>')
 	doc.append('<div class="lc-btn lc-play"><span>⇥</span></div>')
-	doc.append('<div class="lc-btn lc-jump"><span>↶</span></div>')
-	doc.append('<div style="width:0.1em;"></div>')
+	
+	doc.append('<div style="width:0.2em;"></div>')
 	doc.append('<div class="lines-list">')
 	for l in g["texts"]:
 		doc.append('<div class="line-entry">')
@@ -373,48 +382,64 @@ function ttgiBS(t,lowIndex,highIndex){
 }
 '''
 js+='''
+function lcBtnPlay(i){
+	if ((i<group_index_start) || (i>group_index_end)){
+		set_group_idx(i);
+	}
+	
+	let g=data[group_index_start];
+	vplayer.play();
+	if (vplayer.currentTime > (g.start-video_pad)){
+		vplayer.currentTime = (g.start-video_pad);
+	}
+	play_mode="SINGLE";
+	update_status();
+}
+function lcBtnJump(i){
+	let g=data[i];
+	vplayer.currentTime = (g.start-video_pad);
+	update_status();
+}
+function lcBtnLoop(i){
+	if ((i<group_index_start) || (i>group_index_end)){
+		set_group_idx(i);
+	}
+	let g=data[group_index_start];
+	vplayer.play();
+	if (vplayer.currentTime > (g.start-video_pad)){
+		vplayer.currentTime = (g.start-video_pad);
+	}
+	play_mode="LOOP";
+	update_status();
+}
+function lcBtnA(i){
+	set_group_start(i);
+	update_status();
+}
+function lcBtnB(i){
+	set_group_end(i);
+	update_status();
+}
+function lcBtnS(i){
+	set_group_idx(i);
+}
 for (let i=0;i<data.length;i++){
 	let g=data[i];
-	
 	let play_btn=document.querySelector("#"+g.groupID+" .lc-play");
-	play_btn.addEventListener("click",()=>{
-		set_group_idx(i);
-		vplayer.play();
-		if (vplayer.currentTime > (g.start-video_pad)){
-			vplayer.currentTime = (g.start-video_pad);
-		}
-		play_mode="SINGLE";
-		update_status()
-	});
+	play_btn.addEventListener("click",()=>{lcBtnPlay(i);});
 	
 	let jump_btn=document.querySelector("#"+g.groupID+" .lc-jump");
-	jump_btn.addEventListener("click",()=>{
-		vplayer.currentTime = (g.start-video_pad);
-		update_status()
-	});
+	jump_btn.addEventListener("click",()=>{lcBtnJump(i);});
 	
 	let loop_btn=document.querySelector("#"+g.groupID+" .lc-loop");
-	loop_btn.addEventListener("click",()=>{
-		set_group_idx(i);
-		vplayer.play();
-		play_mode="LOOP";
-		update_status()
-	});
+	loop_btn.addEventListener("click",()=>{lcBtnLoop(i);});
 	
 	let a_btn=document.querySelector("#"+g.groupID+" .lc-a");
-	a_btn.addEventListener("click",()=>{
-		set_group_start(i);
-		vplayer.play();
-		play_mode="LOOP";
-		update_status()
-	});
+	a_btn.addEventListener("click",()=>{lcBtnA(i);});
 	let b_btn=document.querySelector("#"+g.groupID+" .lc-b");
-	b_btn.addEventListener("click",()=>{
-		set_group_end(i);
-		vplayer.play();
-		play_mode="LOOP";
-		update_status()
-	});
+	b_btn.addEventListener("click",()=>{lcBtnB(i);});
+	let s_btn=document.querySelector("#"+g.groupID+" .lc-s");
+	s_btn.addEventListener("click",()=>{lcBtnS(i);});
 }
 '''
 js+='''
@@ -446,6 +471,31 @@ function video_set_speed(s){
 	vplayer.playbackRate = s;
 	update_status();
 }
+'''
+js+='''
+function keyF(s){
+	set_group_start(group_index_start-1);
+	lcBtnPlay(group_index_start);
+}
+function keyG(s){
+	lcBtnPlay(group_index_start-1);
+}
+function keyH(s){
+	lcBtnPlay(group_index_start);
+}
+function keyJ(s){
+	lcBtnPlay(group_index_end+1);
+}
+'''
+js+='''
+document.addEventListener('keyup', (e) => {
+  let k=e.key;
+  if (k=="j") keyJ();
+  else if (k=="h") keyH();
+  else if (k=="g") keyG();
+  else if (k=="f") keyF();
+  else console.log(k);
+});
 '''
 doc.append(F'<script>\n{js}\n</script>')
 doc.append('</body>')
@@ -495,7 +545,7 @@ class PageServer(threading.Thread):
 	def run(self):
 		self._serv.serve_forever()
 		
-PORT=44510
+PORT=random.randint(44510,44520)
 print("Starting server...")
 print(F"http://localhost:{PORT}")
 ps=PageServer(port_number=PORT)
