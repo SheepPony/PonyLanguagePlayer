@@ -59,16 +59,24 @@ def arg_consume(s):
 if arg_consume("--g4-dub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
 	OUT_DIRECTORY='OUTDIR_G4-DUB/'
-	WHITELIST='''
-	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
+	#WHITELIST='''
+	#/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
+	#'''
+	WHITELIST=None
+	BLACKLIST='''
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉大电影
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马国女孩
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/短片系列
+	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/魔力新世界
 	'''
 	QUIRKS=quirk_g4_dub
 elif arg_consume("--g4-sub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
 	OUT_DIRECTORY='OUTDIR_G4-SUB/'
-	WHITELIST='''
-	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season 1【EQCN】
-	'''
+	#WHITELIST='''
+	#/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season #1【EQCN】
+	#'''
+	WHITELIST=None
 	QUIRKS=quirk_g4_sub
 else:
 	print("Supply one of: --g4-dub --g4-sub")
@@ -98,7 +106,7 @@ if args:
 
 FRAME_BATCH_SIZE = 50
 HALFCUT = True
-STEPSIZE = 0.1
+STEPSIZE = 0.05
 
 if MODE=="PADDLE-OCR":
 	os.nice(18)
@@ -321,7 +329,7 @@ def forcelen(s,l=40):
 	return s
 def process_video(*,
 		end_t,step_t,start_t=0.0,
-		out_json,out_html,in_file,
+		out_json,out_html,out_srt,in_file,
 		leave_log=True,quirks=None):
 	
 	if quirks is None:
@@ -354,7 +362,7 @@ def process_video(*,
 	while t<end_t:
 		m=math.floor(t/60)
 		s=t-(m*60)
-		ts = F"{m:02d}:{s:04.1f}"
+		ts = F"{m:02d}:{s:05.2f}"
 		
 		START("Video Frame Get")
 		if not frames_buffer:
@@ -454,18 +462,55 @@ def process_video(*,
 	with open(out_json,"w",encoding="utf-8") as f:
 		json.dump(result_json,f,indent=2,ensure_ascii=False)
 	
+	def srt_time(t):
+		sec=math.floor(t)
+		ms=math.floor((t-sec)*1000)
+		mn = sec//60
+		sec = sec%60
+		hr = mn//60
+		mn = mn%60
+		return F"{hr:02d}:{mn:02d}:{sec:02d},{ms:03d}"
+		
+	
+	srt=[]
+	srt_index=0
+	for linegroup in grouped_lines:
+		srt_index+=1
+		srt.append(str(srt_index))
+		st=srt_time(linegroup["start"])
+		en=srt_time(linegroup["end"])
+		srt.append(F"{st} --> {en}")
+		for t in linegroup["texts"]:
+			srt.append(t.replace("\n"," "))
+		srt.append("")
+	
+	with open(out_srt,"w",encoding="utf-8") as f:
+		f.write("\n".join(srt))
+		
 	print()
 
+if not WHITELIST:
+	check_wl = lambda fp:True
+else:
+	WHITELIST=[i.strip() for i in WHITELIST.split("\n") if i.strip()]
+	check_wl=lambda fp:(sum([fp.startswith(i) for i in WHITELIST])>0)
 
-WHITELIST=[i.strip() for i in WHITELIST.split("\n") if i.strip()]
-check_wl=lambda fp:(sum([fp.startswith(i) for i in WHITELIST])>0)
+if not BLACKLIST:
+	check_bl = lambda fp:False
+else:
+	BLACKLIST=[i.strip() for i in BLACKLIST.split("\n") if i.strip()]
+	check_bl=lambda fp:(sum([fp.startswith(i) for i in BLACKLIST])>0)
 
 try:
 	for bdp,dns,fns in os.walk(IN_DIRECTORY):
-		#print(bdp,dns,fns)
-		for dn in sorted(dns):
+		dns.sort()
+		fns.sort()
+		
+		for dn in dns:
 			dp = os.path.join(bdp,dn)
 			if not check_wl(dp):
+				continue
+			if check_bl(dp):
 				continue
 			rp = os.path.relpath(dp,IN_DIRECTORY)
 			op = os.path.join(OUT_DIRECTORY,rp)
@@ -474,14 +519,17 @@ try:
 				print("Create directory",op)
 				os.makedirs(op)
 		
-		for fn in sorted(fns):
+		for fn in fns:
 			fp = os.path.join(bdp,fn)
 			if not check_wl(fp):
+				continue
+			if check_bl(fp):
 				continue
 			rp = os.path.relpath(fp,IN_DIRECTORY)
 			pp = os.path.splitext(rp)[0]
 			oj = os.path.join(OUT_DIRECTORY,pp+".json")
 			oh = os.path.join(OUT_DIRECTORY,pp+".html")
+			osrt = os.path.join(OUT_DIRECTORY,pp+".srt")
 			
 			assert os.path.exists(oj) == os.path.exists(oh)
 			
@@ -495,6 +543,7 @@ try:
 				print("  In Video",fp)
 				print("  Out JSON",oj)
 				print("  Out HTML",oh)
+				print("  Out SRT ",osrt)
 				print("  Duration",dur)
 				
 				process_video(
@@ -502,6 +551,7 @@ try:
 					step_t=STEPSIZE,
 					out_json=oj,
 					out_html=oh,
+					out_srt=osrt,
 					in_file=fp,
 					leave_log=LEAVE_LOG,
 					quirks=QUIRKS)
