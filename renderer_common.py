@@ -1,0 +1,481 @@
+import sys
+import json
+import html
+import threading
+import http.server
+import math
+import subprocess
+import os
+import random
+
+def generate_doc(grouped_lines):
+	css='''
+	*{
+		padding:0;
+		margin:0;
+	}
+	body{
+		font-family: "Noto Sans CJK SC";
+		font-size:16px;
+		width:100%;
+		height:100%;
+		background:#444;
+	}
+	#root-container{
+		position:absolute;
+		inset:0;
+		padding:0.5em;
+		display:flex;
+		flex-direction:row-reverse;
+		align-items:stretch;
+		justify-content:space-around;
+		gap:0.5em;
+	}
+	#vcol{
+		flex-shrink:1;
+		flex-grow:1;
+		display:flex;
+		flex-direction:column;
+		gap:0.5em;
+	}
+	#vplayer{
+		width:100%;
+		aspect-ratio: calc( 16 / 9 );
+		flex-shrink:0;
+		flex-grow:0;
+	}
+	#controls-container{
+		border: 1px solid black;
+		background:#BBB;
+		flex-grow:0;
+		flex-shrink:0;
+		padding:0.5em;
+		display:flex;
+		flex-direction:row;
+		flex-wrap:wrap;
+		gap:0.2em;
+		align-items: flex-start;
+		justify-content: flex-start;
+		align-content: flex-start;
+	}
+	#stats-container{
+		flex-shrink:0;
+		flex-grow:1;
+		border: 1px solid black;
+		background:#AAA;
+		color: #333;
+		padding:0.5em;
+	}
+	#groups-container{
+		width:min(50vw,50em);
+		flex-shrink:0;
+		flex-grow:0;
+		height:100%;
+		display:flex;
+		flex-direction:column;
+		align-items:stretch;
+		gap:1.0em;
+		overflow:scroll;
+	}
+	.group-entry{
+		border: 2px solid transparent;
+		padding-left:0.4em;
+		padding-top:0.2em;
+		padding-bottom:0.4em;
+		padding-right:0.4em;
+		background:#EEE;
+		display:flex;
+		flex-direction:column;
+		align-items:stretch;
+		gap:0.2em;
+	}
+	.group-entry:not(.ge-active){
+		opacity:0.7;
+	}
+	.group-entry.ge-active{
+		border: 2px solid red;
+	}
+	.group-entry.ge-playing{
+		background:#FDD;
+	}
+	.time-line{
+		font-size:1.0em;
+		font-weight:700;
+	}
+	.lines-container{
+		display:flex;
+		flex-direction:row;
+		align-items:center;
+		gap:0.2em;
+	}
+	.lc-btn{
+		flex-grow:0;
+		flex-shrink:0;
+		width:2.0em;
+		height:2.0em;
+		border: 1px solid black;
+		background:#333;
+		color:#EEE;
+		cursor:pointer;
+		display:flex;
+		align-items:center;
+		justify-content:center;
+		font-weight:700;
+	}
+	.lc-btn span{
+		transform: scale(1.8) translateY(-0.1em);
+	}
+	.lines-list{
+		display:flex;
+		flex-grow:1;
+		flex-shrink:1;
+		flex-direction:column;
+		align-items:stretch;
+		font-size:1.2em;
+	}
+	.button{
+		cursor:pointer;
+		font-weight:700;
+		padding:0.2em;
+		border-radius:0.1em;
+		border: 1px solid black;
+		background:#EEE;
+		user-select: none;
+	}
+	'''
+	doc=[]
+	doc.append('<!DOCTYPE html>')
+	doc.append('<head>')
+	doc.append('<meta charset="UTF-8">')
+	doc.append('<style>\n'+css+'\n</style>')
+	doc.append('</head>')
+	doc.append('<body lang="zh">')
+	doc.append('<div id="root-container">')
+	doc.append('<div id="vcol">')
+	doc.append('<video id="vplayer" controls>')
+	doc.append('<source src="video.mp4" type="video/mp4">')
+	doc.append('</video>')
+	doc.append('<div id="controls-container">')
+	doc.append('<div class="button" onclick="increase_pad();">Increase Padding</div>')
+	doc.append('<div class="button" onclick="decrease_pad();">Decrease Padding</div>')
+	doc.append('<div class="button" onclick="video_free();">Free-Play Video</div>')
+	doc.append('<div class="button" onclick="video_jog(-5.0);">-5s</div>')
+	doc.append('<div class="button" onclick="video_jog(-1.0);">-1s</div>')
+	doc.append('<div class="button" onclick="video_jog(+1.0);">+1s</div>')
+	doc.append('<div class="button" onclick="video_jog(+5.0);">+5s</div>')
+	doc.append('<div class="button" onclick="video_set_speed(1.0);">100%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.9);">90%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.8);">80%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.7);">70%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.6);">60%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.5);">50%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.4);">40%</div>')
+	doc.append('<div class="button" onclick="video_set_speed(0.3);">30%</div>')
+	doc.append('</div>')
+	doc.append('<div id="stats-container">')
+	doc.append('</div>')
+	doc.append('</div>')
+	doc.append('<div id="groups-container">')
+
+	def fmt_time(t):
+		m = math.floor(t/60)
+		s= t- m*60
+		return F"{m:02d}:{s:04.1f}"
+
+	embed_json='['
+	gid=0
+	for g in grouped_lines:
+		gid+=1
+		st=fmt_time(g["start"])
+		et=fmt_time(g["end"])
+		divid=F"G{gid:04d}"
+		
+		
+		embed_json+=json.dumps({
+			"start":g["start"],
+			"end":g["end"],
+			"groupID":divid})+",\n"
+		
+		doc.append(F'<div class="group-entry" id="{divid}">')
+		
+		doc.append('<div class="time-line">')
+		doc.append(st+" ~ "+et)
+		doc.append('</div>')
+		
+		doc.append('<div class="lines-container">')
+		doc.append('<div class="lc-btn lc-jump"><span>↶</span></div>')
+		
+		doc.append('<div style="width:0.1em;"></div>')
+		
+		doc.append('<div class="lc-btn lc-s"><span>S</span></div>')
+		doc.append('<div class="lc-btn lc-a"><span>A</span></div>')
+		doc.append('<div class="lc-btn lc-b"><span>B</span></div>')
+		
+		doc.append('<div style="width:0.1em;"></div>')
+		
+		doc.append('<div class="lc-btn lc-loop"><span>⟳</span></div>')
+		doc.append('<div class="lc-btn lc-play"><span>⇥</span></div>')
+		
+		doc.append('<div style="width:0.2em;"></div>')
+		doc.append('<div class="lines-list">')
+		for l in g["texts"]:
+			doc.append('<div class="line-entry">')
+			doc.append(html.escape(l))
+			doc.append('</div>')
+		doc.append('</div>')
+		doc.append('</div>')
+		
+		doc.append('</div>')
+	doc.append('</div>')
+	doc.append('</div>')
+
+	embed_json+=']'
+
+	js=''
+	js+=F'let data={embed_json};\n'
+	js+= 'let vplayer = document.getElementById("vplayer");\n'
+	js+= 'let stats_div = document.getElementById("stats-container");\n'
+	js+= 'let group_index_start=0;\n'
+	js+= 'let group_index_end=0;\n'
+	js+= 'let play_mode="FREE";\n'
+	js+= 'let video_pad=0.10;\n'
+	js+='''
+	function update_status(){
+		stats_div.innerHTML=
+			"Play Mode "+play_mode+"<br>"+
+			"Video Padding "+video_pad.toFixed(2)+"<br>"+
+			"Video Time "+vplayer.currentTime.toFixed(2)+"<br>"+
+			"Video Speed "+(vplayer.playbackRate*100).toFixed(1)+"%<br>";
+	}
+	update_status();
+	'''
+	js+='''
+	let lastPlayingGroupIndex=0;
+	vplayer.addEventListener("timeupdate",(e)=>{
+		let t=vplayer.currentTime;
+		let tStart = data[group_index_start].start;
+		let tEnd = data[group_index_end].end;
+		if (play_mode=="FREE"){
+			//nothing
+		}else if (play_mode=="SINGLE"){
+			if (!vplayer.paused){
+				if (t>(tEnd+video_pad)){
+					vplayer.currentTime=tEnd-0.2;
+					vplayer.pause()
+				}
+			}
+		}else if (play_mode=="LOOP"){
+			if (t>(tEnd+video_pad)){
+				vplayer.currentTime=(tStart-video_pad);
+			}
+		}
+		
+		// If in LOOP or SINGLE mode, hold t at the end for a second.
+		// This stops annoying split-second flashes at loop points.
+		// Same with the beginning of the loop, only for LOOP mode.
+		// Kinda hacky, there's probably a better way.
+		let playingT=t;
+		if ((play_mode=="LOOP") || (play_mode=="SINGLE")){
+			if ((tEnd<playingT) && (playingT<(tEnd+1.0))) playingT=tEnd-0.001;
+		}
+		if (play_mode=="LOOP"){
+			if (((tStart-1.0)<playingT) && (playingT<tStart)) playingT=tStart+0.001;
+		}
+		if (lastPlayingGroupIndex!==null){
+			document.getElementById(
+				data[lastPlayingGroupIndex].groupID).classList.remove("ge-playing");
+		}
+		let playingGroupIndex = timeToGroupIndex(playingT);
+		if (playingGroupIndex!==null){
+			document.getElementById(
+				data[playingGroupIndex].groupID).classList.add("ge-playing");
+		}
+		lastPlayingGroupIndex=playingGroupIndex;
+		
+		update_status();
+	});
+	'''
+	js+='''
+	function set_group_range(a,b){
+		if (a<0) a=0;
+		if (a>=data.length) a=data.length-1;
+		if (b<0) b=0;
+		if (b>=data.length) b=data.length-1;
+		
+		for(let i=group_index_start;i<=group_index_end;i++){
+			let g=data[i];
+			let gdiv=document.getElementById(g.groupID);
+			gdiv.classList.remove("ge-active");
+		}
+		
+		group_index_start=a;
+		group_index_end=b;
+		
+		for(let i=group_index_start;i<=group_index_end;i++){
+			let g=data[i];
+			let gdiv=document.getElementById(g.groupID);
+			gdiv.classList.add("ge-active");
+		}
+	}
+	function set_group_idx(idx){
+		set_group_range(idx,idx);
+	}
+	set_group_idx(0);
+
+	function set_group_start(idx){
+		if (idx>group_index_end){
+			set_group_range(idx,idx);
+		}else{
+			set_group_range(idx,group_index_end);
+		}
+	}
+	function set_group_end(idx){
+		if (idx<group_index_start){
+			set_group_range(idx,idx);
+		}else{
+			set_group_range(group_index_start,idx);
+		}
+	}
+	'''
+	js+='''
+	function timeToGroupIndex(t){
+		return ttgiBS(t,0,data.length-1);
+	}
+	function ttgiBS(t,lowIndex,highIndex){ 
+		// Result will be in between low and high, both inclusive!
+		if (lowIndex>highIndex) return null;
+		
+		let centerIndex=Math.round((lowIndex+highIndex)/2);
+		let centerGroup=data[centerIndex];
+		
+		if (t<centerGroup.start)
+			return ttgiBS(t,lowIndex,centerIndex-1);
+		else if (t>centerGroup.end)
+			return ttgiBS(t,centerIndex+1,highIndex);
+		else return centerIndex;
+	}
+	'''
+	js+='''
+	function lcBtnPlay(i){
+		if ((i<group_index_start) || (i>group_index_end)){
+			set_group_idx(i);
+		}
+		
+		let g=data[group_index_start];
+		vplayer.play();
+		if (vplayer.currentTime > (g.start-video_pad)){
+			vplayer.currentTime = (g.start-video_pad);
+		}
+		play_mode="SINGLE";
+		update_status();
+	}
+	function lcBtnJump(i){
+		let g=data[i];
+		vplayer.currentTime = (g.start-video_pad);
+		update_status();
+	}
+	function lcBtnLoop(i){
+		if ((i<group_index_start) || (i>group_index_end)){
+			set_group_idx(i);
+		}
+		let g=data[group_index_start];
+		vplayer.play();
+		if (vplayer.currentTime > (g.start-video_pad)){
+			vplayer.currentTime = (g.start-video_pad);
+		}
+		play_mode="LOOP";
+		update_status();
+	}
+	function lcBtnA(i){
+		set_group_start(i);
+		update_status();
+	}
+	function lcBtnB(i){
+		set_group_end(i);
+		update_status();
+	}
+	function lcBtnS(i){
+		set_group_idx(i);
+	}
+	for (let i=0;i<data.length;i++){
+		let g=data[i];
+		let play_btn=document.querySelector("#"+g.groupID+" .lc-play");
+		play_btn.addEventListener("click",()=>{lcBtnPlay(i);});
+		
+		let jump_btn=document.querySelector("#"+g.groupID+" .lc-jump");
+		jump_btn.addEventListener("click",()=>{lcBtnJump(i);});
+		
+		let loop_btn=document.querySelector("#"+g.groupID+" .lc-loop");
+		loop_btn.addEventListener("click",()=>{lcBtnLoop(i);});
+		
+		let a_btn=document.querySelector("#"+g.groupID+" .lc-a");
+		a_btn.addEventListener("click",()=>{lcBtnA(i);});
+		let b_btn=document.querySelector("#"+g.groupID+" .lc-b");
+		b_btn.addEventListener("click",()=>{lcBtnB(i);});
+		let s_btn=document.querySelector("#"+g.groupID+" .lc-s");
+		s_btn.addEventListener("click",()=>{lcBtnS(i);});
+	}
+	'''
+	js+='''
+	function increase_pad(){
+		video_pad+=0.05;
+		update_status();
+	}
+	'''
+	js+='''
+	function decrease_pad(){
+		video_pad-=0.05;
+		update_status();
+	}
+	'''
+	js+='''
+	function video_free(){
+		play_mode="FREE";
+		update_status();
+	}
+	'''
+	js+='''
+	function video_jog(delta){
+		vplayer.currentTime = vplayer.currentTime+delta;
+		update_status();
+	}
+	'''
+	js+='''
+	function video_set_speed(s){
+		vplayer.playbackRate = s;
+		update_status();
+	}
+	'''
+	js+='''
+	function keyF(s){
+		set_group_start(group_index_start-1);
+		lcBtnPlay(group_index_start);
+	}
+	function keyG(s){
+		lcBtnPlay(group_index_start-1);
+	}
+	function keyH(s){
+		lcBtnPlay(group_index_start);
+	}
+	function keyJ(s){
+		lcBtnPlay(group_index_end+1);
+	}
+	'''
+	js+='''
+	document.addEventListener('keyup', (e) => {
+	let k=e.key;
+	if (k=="j") keyJ();
+	else if (k=="h") keyH();
+	else if (k=="g") keyG();
+	else if (k=="f") keyF();
+	else console.log(k);
+	});
+	'''
+
+	doc.append(F'<script>\n{js}\n</script>')
+	doc.append('</body>')
+	doc.append('</html>')
+
+	doc_encoded=("\n".join(doc)).encode("utf-8")
+	
+	return doc_encoded
