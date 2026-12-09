@@ -12,14 +12,14 @@ import srt
 
 if "--kr" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC"
-	OUTDIR = "./TRANSCRIBE_OUT_KR"
-	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC/더빙)'
+	OUTDIR = "./OUT-TRANSCRIBE_KR"
+	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC/더빙)마이 리틀 포니 - 우정은 마법 시즌'
 	EXTS=None
 	LANG_CODE="ko"
 	MODEL_ID="large"
 elif "--jp" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP"
-	OUTDIR = "./TRANSCRIBE_OUT_JP"
+	OUTDIR = "./OUT-TRANSCRIBE_JP"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP/S'
 	EXTS=["mp4","mkv"]
 	LANG_CODE="ja"
