@@ -10,45 +10,22 @@ import os.path
 import random
 
 import renderer_common
+import srt
 
 srtf = sys.argv[1]
 print("Read SRT file at",srtf)
 assert srtf.endswith(".srt")
 with open(srtf,"r",encoding="utf-8") as f:
 	sdat = f.read()
-def parse_srt_time(s):
-	s=s.strip()
-	t,ms = s.split(",")
-	hr,mn,sc = t.split(":")
-	return int(hr)*3600+int(mn)*60+int(sc)+int(ms)/1000
-grouped_raw=[{}]
-for line in sdat.split("\n"):
-	line=line.strip()
-	print(repr(line))
-	if line=="":
-		grouped_raw.append({})
-	elif "index" not in grouped_raw[-1]:
-		grouped_raw[-1]["index"]=int(line)
-	elif "start" not in grouped_raw[-1]:
-		st,et = line.split("-->")
-		st=parse_srt_time(st)
-		et=parse_srt_time(et)
-		grouped_raw[-1]["start"]=st
-		grouped_raw[-1]["end"]=et
-	else:
-		if "texts" not in grouped_raw[-1]:
-			grouped_raw[-1]["texts"]=[]
-		grouped_raw[-1]["texts"].append(line)
-		
+	
+sub_parsed = srt.read_srt(sdat)
 grouped_lines=[]
-for i in grouped_raw:
-	if "index" not in i:
-		continue
-	if "start" not in i:
-		continue
-	if "texts" not in i:
-		continue
-	grouped_lines.append(i)
+for i in sub_parsed:
+	grouped_lines.append({
+		"start":i.start_seconds,
+		"end":i.end_seconds,
+		"texts":[i.text]
+		})
 	
 print("  SRT parsed!")
 
