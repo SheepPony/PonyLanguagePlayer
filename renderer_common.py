@@ -74,6 +74,7 @@ def generate_doc(
 		gap:0.5em;
 		flex-grow:1;
 		flex-shrink:1;
+		min-height:0; /* idk */
 	}
 	#vcol{
 		flex-shrink:1;
@@ -101,6 +102,34 @@ def generate_doc(
 		align-items: flex-start;
 		justify-content: flex-start;
 		align-content: flex-start;
+	}
+	#sliders-container{
+		border: 1px solid black;
+		background:#BBB;
+		flex-grow:0;
+		flex-shrink:0;
+		padding:0.5em;
+		display:flex;
+		flex-direction:column;
+		align-items:stretch;
+	}
+	#sliders-container > div{
+		display:flex;
+		flex-direction:row;
+		justify-content:flex-start;
+		align-items:center;
+		gap:0.2em;
+	}
+	#sliders-container > div > input{
+		flex-grow:1;
+	}
+	#sliders-container > div > div:first-child{
+		width:7em;
+		text-align:left;
+	}
+	#sliders-container > div > div:last-child{
+		width:4em;
+		text-align:right;
 	}
 	#stats-container{
 		flex-shrink:0;
@@ -225,22 +254,34 @@ def generate_doc(
 	doc.append('</video>')
 	
 	doc.append('<div id="controls-container">')
-	doc.append('<div class="button" onclick="increase_pad();">Increase Padding</div>')
-	doc.append('<div class="button" onclick="decrease_pad();">Decrease Padding</div>')
 	doc.append('<div class="button" onclick="video_free();">Free-Play Video</div>')
 	doc.append('<div class="button" onclick="video_jog(-5.0);">-5s</div>')
 	doc.append('<div class="button" onclick="video_jog(-1.0);">-1s</div>')
 	doc.append('<div class="button" onclick="video_jog(+1.0);">+1s</div>')
 	doc.append('<div class="button" onclick="video_jog(+5.0);">+5s</div>')
-	doc.append('<div class="button" onclick="video_set_speed(1.0);">100%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.9);">90%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.8);">80%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.7);">70%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.6);">60%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.5);">50%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.4);">40%</div>')
-	doc.append('<div class="button" onclick="video_set_speed(0.3);">30%</div>')
 	doc.append('</div>') #controls-container
+	
+	doc.append('<div id="sliders-container">')
+	
+	doc.append('<div>')
+	doc.append('<div>Video Speed</div>')
+	doc.append('<input type="range" id="video-speed-slider" name="speed" min="4" max="30" />')
+	doc.append('<div id="video-speed-display"></div>')
+	doc.append('</div>')
+	
+	doc.append('<div>')
+	doc.append('<div>Start Padding</div>')
+	doc.append('<input type="range" id="start-padding-slider" name="start-pad" min="0" max="100" />')
+	doc.append('<div id="start-padding-display"></div>')
+	doc.append('</div>')
+	
+	doc.append('<div>')
+	doc.append('<div>End Padding</div>')
+	doc.append('<input type="range" id="end-padding-slider" name="end-pad" min="0" max="100" />')
+	doc.append('<div id="end-padding-display"></div>')
+	doc.append('</div>')
+	
+	doc.append('</div>') #sliders-container
 	
 	doc.append('<div id="stats-container">')
 	doc.append('</div>') #stats-container
@@ -313,14 +354,21 @@ def generate_doc(
 	js+= 'let group_index_start=0;\n'
 	js+= 'let group_index_end=0;\n'
 	js+= 'let play_mode="FREE";\n'
-	js+= 'let video_pad=0.10;\n'
+	js+= 'let video_pad_start=0.10;\n'
+	js+= 'let video_pad_end=0.10;\n'
 	js+='''
+	let videoSpeedDisplay = document.getElementById("video-speed-display");
+	let startPaddingDisplay = document.getElementById("start-padding-display");
+	let endPaddingDisplay = document.getElementById("end-padding-display");
+	let inputSpeedDisplay = document.getElementById("input-speed-display");
 	function update_status(){
 		stats_div.innerHTML=
 			"Play Mode "+play_mode+"<br>"+
-			"Video Padding "+video_pad.toFixed(2)+"<br>"+
-			"Video Time "+vplayer.currentTime.toFixed(2)+"<br>"+
-			"Video Speed "+(vplayer.playbackRate*100).toFixed(1)+"%<br>";
+			"Video Time "+vplayer.currentTime.toFixed(2)+"<br>";
+			
+		startPaddingDisplay.innerHTML = (video_pad_start*1000)+"ms";
+		endPaddingDisplay.innerHTML = (video_pad_end*1000)+"ms";
+		videoSpeedDisplay.innerHTML = (vplayer.playbackRate*100).toFixed(0)+"%";
 	}
 	update_status();
 	'''
@@ -334,14 +382,14 @@ def generate_doc(
 			//nothing
 		}else if (play_mode=="SINGLE"){
 			if (!vplayer.paused){
-				if (t>(tEnd+video_pad)){
+				if (t>(tEnd+video_pad_end)){
 					vplayer.currentTime=tEnd-0.2;
 					vplayer.pause()
 				}
 			}
 		}else if (play_mode=="LOOP"){
-			if (t>(tEnd+video_pad)){
-				vplayer.currentTime=(tStart-video_pad);
+			if (t>(tEnd+video_pad_end)){
+				vplayer.currentTime=(tStart-video_pad_start);
 			}
 		}
 		
@@ -438,15 +486,15 @@ def generate_doc(
 		
 		let g=data[group_index_start];
 		vplayer.play();
-		if (vplayer.currentTime > (g.start-video_pad)){
-			vplayer.currentTime = (g.start-video_pad);
+		if (vplayer.currentTime > (g.start-video_pad_start)){
+			vplayer.currentTime = (g.start-video_pad_start);
 		}
 		play_mode="SINGLE";
 		update_status();
 	}
 	function lcBtnJump(i){
 		let g=data[i];
-		vplayer.currentTime = (g.start-video_pad);
+		vplayer.currentTime = (g.start-video_pad_start);
 		update_status();
 	}
 	function lcBtnLoop(i){
@@ -455,8 +503,8 @@ def generate_doc(
 		}
 		let g=data[group_index_start];
 		vplayer.play();
-		if (vplayer.currentTime > (g.start-video_pad)){
-			vplayer.currentTime = (g.start-video_pad);
+		if (vplayer.currentTime > (g.start-video_pad_start)){
+			vplayer.currentTime = (g.start-video_pad_start);
 		}
 		play_mode="LOOP";
 		update_status();
@@ -489,18 +537,6 @@ def generate_doc(
 		b_btn.addEventListener("click",()=>{lcBtnB(i);});
 		let s_btn=document.querySelector("#"+g.groupID+" .lc-s");
 		s_btn.addEventListener("click",()=>{lcBtnS(i);});
-	}
-	'''
-	js+='''
-	function increase_pad(){
-		video_pad+=0.05;
-		update_status();
-	}
-	'''
-	js+='''
-	function decrease_pad(){
-		video_pad-=0.05;
-		update_status();
 	}
 	'''
 	js+='''
@@ -544,6 +580,33 @@ def generate_doc(
 	else if (k=="g") keyG();
 	else if (k=="f") keyF();
 	else console.log(k);
+	});
+	'''
+	
+	js+='''
+	let videoSpeedSlider = document.getElementById("video-speed-slider");
+	
+	videoSpeedSlider.value=20;
+	videoSpeedSlider.addEventListener("input",()=>{
+		video_set_speed(videoSpeedSlider.valueAsNumber/20);
+		update_status();
+	});
+	'''
+	
+	js+='''
+	let startPaddingSlider = document.getElementById("start-padding-slider");
+	startPaddingSlider.value=video_pad_start*100;
+	startPaddingSlider.addEventListener("input",()=>{
+		video_pad_start = startPaddingSlider.value/100;
+		update_status();
+	});
+	'''
+	js+='''
+	let endPaddingSlider = document.getElementById("end-padding-slider");
+	endPaddingSlider.value=video_pad_end*100;
+	endPaddingSlider.addEventListener("input",()=>{
+		video_pad_end = endPaddingSlider.value/100;
+		update_status();
 	});
 	'''
 
