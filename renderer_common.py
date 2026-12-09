@@ -77,8 +77,9 @@ def generate_doc(
 		min-height:0; /* idk */
 	}
 	#vcol{
-		flex-shrink:1;
-		flex-grow:1;
+		width:min(50vw,50em);
+		flex-shrink:0;
+		flex-grow:0;
 		display:flex;
 		flex-direction:column;
 		gap:0.5em;
@@ -140,9 +141,8 @@ def generate_doc(
 		padding:0.5em;
 	}
 	#groups-container{
-		width:min(50vw,50em);
-		flex-shrink:0;
-		flex-grow:0;
+		flex-shrink:1;
+		flex-grow:1;
 		height:100%;
 		display:flex;
 		flex-direction:column;
@@ -200,6 +200,12 @@ def generate_doc(
 	}
 	.lc-btn.lc-range span{
 		transform: scale(1.6) translateY(-0.1em);
+	}
+	.lc-btn.lc-play span{
+		transform: scale(1.8) translateY(-0.12em);
+	}
+	.lc-btn.lc-jump span{
+		transform: scale(1.8) translateY(0.0em);
 	}
 	.lines-list{
 		display:flex;
@@ -542,6 +548,7 @@ def generate_doc(
 	js+='''
 	function video_free(){
 		play_mode="FREE";
+		vplayer.play();
 		update_status();
 	}
 	'''
