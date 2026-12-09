@@ -8,7 +8,10 @@ import subprocess
 import os
 import random
 
-def generate_doc(grouped_lines):
+def generate_doc(
+		grouped_lines,
+		video_path="video.mp4",
+		video_mimetype="video/mp4"):
 	css='''
 	*{
 		padding:0;
@@ -153,7 +156,7 @@ def generate_doc(grouped_lines):
 	doc.append('<div id="root-container">')
 	doc.append('<div id="vcol">')
 	doc.append('<video id="vplayer" controls>')
-	doc.append('<source src="video.mp4" type="video/mp4">')
+	doc.append(F'<source src="{video_path}" type="{video_mimetype}">')
 	doc.append('</video>')
 	doc.append('<div id="controls-container">')
 	doc.append('<div class="button" onclick="increase_pad();">Increase Padding</div>')
