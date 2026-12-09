@@ -29,3 +29,6 @@ run python kr_transcribe_batch.py
 For CN, run HSTT.py
 For JP/KR, run whisper_transcriber.py
 For All, run batch_encode.py
+Run renderer_file.py
+Run indexgen.py
+Upload to server

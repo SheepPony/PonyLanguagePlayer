@@ -229,7 +229,7 @@ def generate_doc(
 	doc.append('<!DOCTYPE html>')
 	doc.append('<head>')
 	doc.append('<meta charset="UTF-8">')
-	doc.append(F'<title>PonyCJK: {title}</title>')
+	doc.append(F'<title>Pony Language Player: {title}</title>')
 	doc.append('<style>\n'+css+'\n</style>')
 	doc.append('<link rel="preconnect" href="https://fonts.googleapis.com">')
 	doc.append('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>')
@@ -244,7 +244,7 @@ def generate_doc(
 	# headers
 	doc.append('<div id="headers">')
 	doc.append('<div style="font-size:1.5em;">')
-	doc.append('<span style="font-weight:700;">PonyCJK: </span>')
+	doc.append('<span style="font-weight:700;">Pony Language Player: </span>')
 	doc.append(F'<span style="">{title}</span>')
 	doc.append('</div>')
 	doc.append('<div>Subtitles are automatically generated with an OCR or Speech-to-Text, and WILL contain errors.</div>')
