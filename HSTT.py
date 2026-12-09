@@ -42,7 +42,6 @@ print()
 
 print("Available args:")
 print("  --g4-dub --g4-sub")
-print("  --tesseract --paddle-ocr")
 print("  --debug --leave-log")
 print()
 
@@ -82,13 +81,7 @@ else:
 	print("Supply one of: --g4-dub --g4-sub")
 	sys.exit(1)
 
-if arg_consume("--tesseract"):
-	MODE = "TESSERACT"
-elif arg_consume("--paddle-ocr"):
-	MODE="PADDLE-OCR"
-else:
-	print("Supply either --tesseract or --paddle-ocr")
-	sys.exit(1)
+MODE="PADDLE-OCR"
 
 if arg_consume("--debug"):
 	DEBUG = True
@@ -112,21 +105,6 @@ if MODE=="PADDLE-OCR":
 	os.nice(18)
 	import pocr
 
-def isolate_hard_grays(img):
-	THRESH = 4
-	img=img.convert("RGB")
-	hsv=img.convert("HSV")
-	h,s,v = hsv.split()
-	sf = s.point(lambda x:(x<THRESH)*255)
-	vf = v.point(lambda x:(x<THRESH or x>(255-THRESH))*255)
-	mlt = PIL.ImageChops.multiply(sf,vf)
-	if DEBUG:
-		sf.save("_91_sf.png")
-		vf.save("_92_vf.png")
-		mlt.save("_93_mlt.png")
-	return mlt
-
-
 
 time_accum=dict()
 currently_in=''
@@ -147,145 +125,6 @@ def END(s):
 		time_accum[s]=0
 	time_accum[s]+=dt
 	currently_in=''
-
-
-def extract(pimg,quirks):
-	# Edge Detect
-	START("Edge Detect")
-	ed_raw = pimg.filter(PIL.ImageFilter.FIND_EDGES)
-	if DEBUG:
-		ed_raw.save("_ex_01__ed_raw.png")
-	END("Edge Detect")
-	
-	START("ED Grayscale")
-	# ED Grayscale
-	ed_grayscale = ed_raw.convert("HSV").getchannel("V")
-	if DEBUG:
-		ed_grayscale.save("_ex_02__ed_grayscale.png")
-	END("ED Grayscale")
-	
-	START("ED Thresh")
-	# EDG Thresholding
-	ed_thresh = ed_grayscale.point(lambda x:(x>240)*255)
-	if DEBUG:
-		ed_thresh.save("_ex_03__ed_thresh.png")
-	END("ED Thresh")
-	
-	START("PreBB Expand")
-	# Expand in preparation for box blur
-	expanded = PIL.Image.new("L",[ed_thresh.width+2,ed_thresh.height+2],0)
-	expanded.paste(ed_thresh,[1,1])
-	if DEBUG:
-		expanded.save("_ex_04__expanded.png")
-	END("PreBB Expand")
-	
-	START("Box Blur")
-	# Box Blur
-	blurred = expanded.filter(PIL.ImageFilter.BoxBlur(64))
-	if DEBUG:
-		blurred.save("_ex_05__blurred.png")
-	END("Box Blur")
-	
-	START("Blur Result Boost")
-	blur_boosted=blurred.point(lambda x:(x*16))
-	if DEBUG:
-		blur_boosted.save("_ex_06__blur_boosted.png")
-	END("Blur Result Boost")
-	
-	START("Blur Threshold")
-	# Blur Threshold
-	blur_threshold = blur_boosted.point(lambda x:(x>64)*255)
-	if DEBUG:
-		blur_threshold.save("_ex_07__blur_threshold.png")
-	END("Blur Threshold")
-	
-	START("BlurRes Invert")
-	# Invert above raster
-	bt_inv = blur_threshold.point(lambda x:max(128-x,0))
-	END("BlurRes Invert")
-	
-	START("BlurRes RGBify")
-	# Make RGB
-	blur_threshold3 = PIL.Image.merge("RGB",[blur_threshold]*3)
-	bt_inv3 = PIL.Image.merge("RGB",[bt_inv]*3)
-	END("BlurRes RGBify")
-	
-	START("SRI Multiply")
-	# Multiply with original image, rest gets grayed
-	sub_region_isolate = PIL.ImageChops.multiply(pimg,blur_threshold3)
-	sub_region_isolate = PIL.ImageChops.add(sub_region_isolate,bt_inv3)
-	if DEBUG:
-		sub_region_isolate.save("_ex_08__sub_region_isolate.png")
-	END("SRI Multiply")
-	
-	START("Hard Gray Isolate")
-	# Only hard grays
-	textonly= isolate_hard_grays(sub_region_isolate)
-	if DEBUG:
-		textonly.save("_ex_09__textonly.png")
-	END("Hard Gray Isolate")
-	
-	START("Text Expand")
-	# Expand a bit
-	text_expanded = textonly.filter(PIL.ImageFilter.BoxBlur(quirks.text_expansion_blur)).point(lambda x:(x>quirks.text_expansion_cutoff)*255)
-	text_expanded3 = PIL.Image.merge("RGB",[text_expanded]*3)
-	if DEBUG:
-		text_expanded3.save("_ex_10__text_expanded3.png")
-	END("Text Expand")
-	
-	
-	
-	START("Original Multiply")
-	orig_mult = PIL.ImageChops.multiply(pimg,text_expanded3)
-	if quirks.final_bg_white:
-		tx_inv = text_expanded.point(lambda x:255-x)
-		tx_inv3 = PIL.Image.merge("RGB",[tx_inv]*3)
-		orig_mult = PIL.ImageChops.add(orig_mult,tx_inv3)
-	if DEBUG:
-		orig_mult.save("_ex_11__orig_mult.png")
-	END("Original Multiply")
-	
-	
-	
-	START("HSV Split")
-	h,s,v = orig_mult.convert("HSV").split()
-	END("HSV Split")
-	
-	START("VS Cut")
-	vcut = v.point(lambda x:(x>quirks.vscut_vthresh)*255)
-	scut = s.point(lambda x:(x<quirks.vscut_sthresh)*255)
-	
-	vscut = PIL.ImageChops.multiply(vcut,scut)
-	if DEBUG:
-		vscut.save("_ex_12__vscut.png")
-	END("VS Cut")
-	
-	final_for_ocr = vscut
-	
-	if quirks.extra_median_filter:
-		median = vscut.filter(PIL.ImageFilter.MedianFilter(3))
-		if DEBUG:
-			median.save("_ex_13__median.png")
-		final_for_ocr = median
-	
-	START("PNG Export")
-	bio = io.BytesIO()
-	final_for_ocr.save(bio,"PNG")
-	END("PNG Export")
-
-	START("Tesseract call")
-	#print("Calling tesseract")
-	cp=subprocess.run(
-		["tesseract", "-l", "chi_sim","stdin","stdout"],
-		input = bytes(bio.getbuffer()),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-	if cp.returncode!=0:
-		print(cp.stderr.decode())
-		raise Exception("Tesseract returned non-zero!")
-	outstr=cp.stdout.decode("utf-8")
-	outstr=outstr.replace(" ","").replace("\n","")
-	END("Tesseract call")
-	
-	return outstr
 
 def charbag_diff_OLD(a,b):
 	allchar = set(list(a)+list(b))
@@ -381,12 +220,10 @@ def process_video(*,
 		END("Video Frame Get")
 		
 		
-		if MODE=="TESSERACT":
-			ex=extract(img,quirks)
-		elif MODE=="PADDLE-OCR":
-			START("POCR Call")
-			ex=pocr.recognize(img).strip().replace("\n"," ")
-			END("POCR Call")
+
+		START("POCR Call")
+		ex=pocr.recognize(img).strip().replace("\n"," ")
+		END("POCR Call")
 		
 		
 		empty=False
