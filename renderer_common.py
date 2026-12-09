@@ -12,7 +12,8 @@ def generate_doc(
 		grouped_lines,
 		video_path="video.mp4",
 		video_mimetype="video/mp4",
-		language="SC"):
+		language="SC",
+		title="???"):
 	
 	if language == "SC":
 		font="Noto Sans SC"
@@ -47,10 +48,32 @@ def generate_doc(
 		inset:0;
 		padding:0.5em;
 		display:flex;
+		flex-direction:column;
+		align-items:stretch;
+		justify-content:flex-start;
+		gap:0.5em;
+	}
+	#headers{
+		flex-grow:0;
+		flex-shrink:0;
+		color: #FFF;
+		font-size:0.8em;
+		text-align:left;
+		padding-left:0.5em;
+		padding-right:0.5em;
+	}
+	#header-line1{
+		font-size: 1.2em;
+		font-weight:700;
+	}
+	#content-container{
+		display:flex;
 		flex-direction:row-reverse;
 		align-items:stretch;
 		justify-content:space-around;
 		gap:0.5em;
+		flex-grow:1;
+		flex-shrink:1;
 	}
 	#vcol{
 		flex-shrink:1;
@@ -95,7 +118,7 @@ def generate_doc(
 		display:flex;
 		flex-direction:column;
 		align-items:stretch;
-		gap:1.0em;
+		gap:0.5em;
 		overflow:scroll;
 	}
 	.group-entry{
@@ -146,6 +169,9 @@ def generate_doc(
 	.lc-btn span{
 		transform: scale(1.8) translateY(-0.1em);
 	}
+	.lc-btn.lc-range span{
+		transform: scale(1.6) translateY(-0.1em);
+	}
 	.lines-list{
 		display:flex;
 		flex-grow:1;
@@ -168,6 +194,7 @@ def generate_doc(
 	doc.append('<!DOCTYPE html>')
 	doc.append('<head>')
 	doc.append('<meta charset="UTF-8">')
+	doc.append(F'<title>PonyCJK: {title}</title>')
 	doc.append('<style>\n'+css+'\n</style>')
 	doc.append('<link rel="preconnect" href="https://fonts.googleapis.com">')
 	doc.append('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>')
@@ -178,10 +205,25 @@ def generate_doc(
 	doc.append('</head>')
 	doc.append(F'<body lang="{langcode}">')
 	doc.append('<div id="root-container">')
+	
+	# headers
+	doc.append('<div id="headers">')
+	doc.append('<div style="font-size:1.5em;">')
+	doc.append('<span style="font-weight:700;">PonyCJK: </span>')
+	doc.append(F'<span style="">{title}</span>')
+	doc.append('</div>')
+	doc.append('<div>Subtitles are automatically generated with an OCR or Speech-to-Text, and WILL contain errors.</div>')
+	doc.append('<div>Keyboard: [F] Extend Loop Range / [G] Previous Line / [H] Replay Current Loop / [J] Next Line</div>')
+	doc.append('</div>')
+	
+	doc.append('<div id="content-container">')
+	
 	doc.append('<div id="vcol">')
+	
 	doc.append('<video id="vplayer" controls>')
 	doc.append(F'<source src="{video_path}" type="{video_mimetype}">')
 	doc.append('</video>')
+	
 	doc.append('<div id="controls-container">')
 	doc.append('<div class="button" onclick="increase_pad();">Increase Padding</div>')
 	doc.append('<div class="button" onclick="decrease_pad();">Decrease Padding</div>')
@@ -198,10 +240,14 @@ def generate_doc(
 	doc.append('<div class="button" onclick="video_set_speed(0.5);">50%</div>')
 	doc.append('<div class="button" onclick="video_set_speed(0.4);">40%</div>')
 	doc.append('<div class="button" onclick="video_set_speed(0.3);">30%</div>')
-	doc.append('</div>')
+	doc.append('</div>') #controls-container
+	
 	doc.append('<div id="stats-container">')
-	doc.append('</div>')
-	doc.append('</div>')
+	doc.append('</div>') #stats-container
+	
+	doc.append('</div>') #vcol
+	
+	
 	doc.append('<div id="groups-container">')
 
 	def fmt_time(t):
@@ -230,18 +276,18 @@ def generate_doc(
 		doc.append('</div>')
 		
 		doc.append('<div class="lines-container">')
-		doc.append('<div class="lc-btn lc-jump"><span>↶</span></div>')
+		doc.append('<div class="lc-btn lc-jump" title="Jump"><span>↶</span></div>')
 		
 		doc.append('<div style="width:0.1em;"></div>')
 		
-		doc.append('<div class="lc-btn lc-s"><span>1</span></div>')
-		doc.append('<div class="lc-btn lc-a"><span>A</span></div>')
-		doc.append('<div class="lc-btn lc-b"><span>B</span></div>')
+		doc.append('<div class="lc-btn lc-range lc-s" title="Loop Single"><span>1</span></div>')
+		doc.append('<div class="lc-btn lc-range lc-a" title="Loop Start Here"><span>A</span></div>')
+		doc.append('<div class="lc-btn lc-range lc-b" title="Loop End Here"><span>B</span></div>')
 		
 		doc.append('<div style="width:0.1em;"></div>')
 		
-		doc.append('<div class="lc-btn lc-loop"><span>⟳</span></div>')
-		doc.append('<div class="lc-btn lc-play"><span>⇥</span></div>')
+		doc.append('<div class="lc-btn lc-transport lc-loop" title="Loop Forever"><span>⟳</span></div>')
+		doc.append('<div class="lc-btn lc-transport lc-play" title="Play Once"><span>⇥</span></div>')
 		
 		doc.append('<div style="width:0.2em;"></div>')
 		doc.append('<div class="lines-list">')
@@ -253,8 +299,10 @@ def generate_doc(
 		doc.append('</div>')
 		
 		doc.append('</div>')
-	doc.append('</div>')
-	doc.append('</div>')
+	doc.append('</div>') #groups-container
+	doc.append('</div>') #content-container
+	doc.append('</div>') #root-container
+	
 
 	embed_json+=']'
 
