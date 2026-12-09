@@ -11,14 +11,32 @@ import random
 def generate_doc(
 		grouped_lines,
 		video_path="video.mp4",
-		video_mimetype="video/mp4"):
+		video_mimetype="video/mp4",
+		language="SC"):
+	
+	if language == "SC":
+		font="Noto Sans SC"
+		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100..900&display=swap"
+		langcode="zh-CN"
+	elif language=="KR":
+		font="Noto Sans KR"
+		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap"
+		langcode="ko-KR"
+	elif language=="JP":
+		font="Noto Sans JP"
+		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap"
+		langcode="ja-JP"
+	else:
+		0/0
+	
 	css='''
 	*{
 		padding:0;
 		margin:0;
 	}
-	body{
-		font-family: "Noto Sans CJK SC";
+	body{\n'''
+	css+=F'font-family: "{font}";\n'
+	css+='''
 		font-size:16px;
 		width:100%;
 		height:100%;
@@ -151,8 +169,14 @@ def generate_doc(
 	doc.append('<head>')
 	doc.append('<meta charset="UTF-8">')
 	doc.append('<style>\n'+css+'\n</style>')
+	doc.append('<link rel="preconnect" href="https://fonts.googleapis.com">')
+	doc.append('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>')
+	doc.append(F'<link href="{font_url}" rel="stylesheet">')
+	
+
+
 	doc.append('</head>')
-	doc.append('<body lang="zh">')
+	doc.append(F'<body lang="{langcode}">')
 	doc.append('<div id="root-container">')
 	doc.append('<div id="vcol">')
 	doc.append('<video id="vplayer" controls>')
@@ -210,7 +234,7 @@ def generate_doc(
 		
 		doc.append('<div style="width:0.1em;"></div>')
 		
-		doc.append('<div class="lc-btn lc-s"><span>S</span></div>')
+		doc.append('<div class="lc-btn lc-s"><span>1</span></div>')
 		doc.append('<div class="lc-btn lc-a"><span>A</span></div>')
 		doc.append('<div class="lc-btn lc-b"><span>B</span></div>')
 		
