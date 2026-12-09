@@ -1,0 +1,31 @@
+=== For PaddleOCR, HSTT.py ===
+on debian, shell bash
+
+apt install python3-venv
+apt install python3-pil
+apt install python3-numpy
+
+python3 -m venv ~/PyVenv/POCR
+source ~/PyVenv/POCR/bin/activate
+pip3 install paddlepaddle==3.2.0
+pip3 install paddleocr
+
+
+=== For Whisper, whisper_transcriber.py ===
+on debian, shell bash
+
+apt install python3-venv
+
+python3 -m venv ~/PyVenv/Whisper
+source ~/PyVenv/Whisper/bin/activate
+
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install openai-whisper
+
+run python kr_transcribe_batch.py
+
+
+=== Workflow ===
+For CN, run HSTT.py
+For JP/KR, run whisper_transcriber.py
+For All, run batch_encode.py
