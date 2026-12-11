@@ -20,23 +20,6 @@ import PIL.ImageFilter
 # Project
 import media
 
-
-@dataclasses.dataclass
-class ExtractionQuirks:
-	final_bg_white:bool = False
-	text_expansion_blur:int = 2
-	text_expansion_cutoff:int = 16
-	vscut_vthresh:int = 250
-	vscut_sthresh:int = 16
-	extra_median_filter:bool = False
-quirk_g4_sub=ExtractionQuirks(
-		final_bg_white=False,
-		text_expansion_blur=10,
-		text_expansion_cutoff=48,
-		vscut_vthresh=252,
-		extra_median_filter=True)
-quirk_g4_dub = ExtractionQuirks()
-
 print("HardSubToText")
 print()
 
@@ -68,7 +51,6 @@ if arg_consume("--g4-dub"):
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/短片系列
 	/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/魔力新世界
 	'''
-	QUIRKS=quirk_g4_dub
 elif arg_consume("--g4-sub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
 	OUT_DIRECTORY='OUT-OCR_CN-G4-SUB/'
@@ -76,7 +58,6 @@ elif arg_consume("--g4-sub"):
 	#/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season #1【EQCN】
 	#'''
 	WHITELIST=None
-	QUIRKS=quirk_g4_sub
 else:
 	print("Supply one of: --g4-dub --g4-sub")
 	sys.exit(1)
@@ -169,10 +150,7 @@ def forcelen(s,l=40):
 def process_video(*,
 		end_t,step_t,start_t=0.0,
 		out_json,out_html,out_srt,in_file,
-		leave_log=True,quirks=None):
-	
-	if quirks is None:
-		quirks = ExtractionQuirks()
+		leave_log=True):
 	
 	print_output = lambda s: print(" "+forcelen(s))
 	print_transient = lambda s: print(" "+forcelen(s)+"\r",end='',flush=True)
@@ -390,8 +368,7 @@ try:
 					out_html=oh,
 					out_srt=osrt,
 					in_file=fp,
-					leave_log=LEAVE_LOG,
-					quirks=QUIRKS)
+					leave_log=LEAVE_LOG)
 				dt=time.monotonic()-st
 				print(F"Took {dt/60:.1f}min")
 except KeyboardInterrupt:
