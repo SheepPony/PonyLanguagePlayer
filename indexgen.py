@@ -6,7 +6,7 @@ pre='''<!DOCTYPE html>
 <meta charset="UTF-8">
 <title>Pony Language Player Directory</title>
 <style>
-*{padding:0;margin:0;}
+*{padding:0;margin:0;box-sizing: border-box;}
 body{width:100%;height:100%;font-family:sans-serif;font-size:16px;background:#DDD;}
 #container{
 	width:100%;
@@ -21,15 +21,16 @@ body{width:100%;height:100%;font-family:sans-serif;font-size:16px;background:#DD
 .text{text-align:center;color:#000;}
 .strike{text-decoration:line-through;}
 table{border-collapse: collapse;}
-td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px solid black;background:#FFF;}
+td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px solid black;background:#FFF;line-height:1.0;padding:0.3em;}
 </style>
 </head>
 <body>
 <div id="container">
 <div class="text" style="font-size:2.0em;font-weight:700;">Pony Language Player</div>
-<div class="text">A learning tool for bronies learning a language.</div>
+<div class="text">A tool for bronies learning a language.</div>
 <div class="text" style="font-size:0.8em;">Disclaimer: The subtitles are automatically generated using OCR or speech-to-text software. It <strong>WILL</strong> contain errors.</div>
 <div class="text" style="font-size:0.8em;"><a href="https://github.com/SheepPony/PonyLanguagePlayer">Source Code</a></div>
+<div class="text" style="font-size:0.8em;">Episodes will be added over time.</div>
 <table>
 <tr>
 <th>Chinese</th>

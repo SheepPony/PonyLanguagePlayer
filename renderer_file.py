@@ -164,6 +164,10 @@ for s in range(1,10):
 			print("Skip because source files missing.")
 			continue
 		
+		if "_TEMP" in vpath:
+			print("Skip because vpath has a _TEMP")
+			continue
+		
 		print("Input SRT file at",spath)
 		assert spath.endswith(".srt")
 		with open(spath,"r",encoding="utf-8") as f:

@@ -106,6 +106,7 @@ for ifp in input_filepaths:
 		"-hide_banner", "-loglevel", "error","-stats",
 		"-i",ifp,
 		"-vf",F"scale=-1:{HEIGHT}",
+		"-af", "aformat=channel_layouts=7.1|5.1|stereo",
 		"-c:v","libvpx-vp9",
 		"-row-mt","1","-deadline","good","-cpu-used","0",
 		"-crf",str(CRF),"-b:v","0",
