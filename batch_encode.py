@@ -16,16 +16,36 @@ elif "--jp" in sys.argv:
 	OUTDIR = "./OUT-ENCODE_JP"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP/S'
 	EXTS=["mp4","mkv"]
-elif "--de" in sys.argv:
-	TARGET = "./DL-GERMAN-DUB"
-	OUTDIR = "./OUT-ENCODE_DE"
-	WHITELIST = './DL-GERMAN-DUB/S'
-	EXTS=["mp4","mkv","webm"]
 elif "--cn" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/"
 	OUTDIR = "./OUT-ENCODE_CN"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第'
 	EXTS=["mp4","mkv"]
+elif "--de" in sys.argv:
+	TARGET = "./DL-GERMAN-DUB"
+	OUTDIR = "./OUT-ENCODE_DE"
+	WHITELIST = './DL-GERMAN-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+elif "--es" in sys.argv:
+	TARGET = "./DL-SPANISH-DUB"
+	OUTDIR = "./OUT-ENCODE_ES"
+	WHITELIST = './DL-SPANISH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+elif "--ru" in sys.argv:
+	TARGET = "./DL-RUSSIAN-DUB"
+	OUTDIR = "./OUT-ENCODE_RU"
+	WHITELIST = './DL-RUSSIAN-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+elif "--nl" in sys.argv:
+	TARGET = "./DL-DUTCH-DUB"
+	OUTDIR = "./OUT-ENCODE_NL"
+	WHITELIST = './DL-DUTCH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+elif "--fr" in sys.argv:
+	TARGET = "./DL-FRENCH-DUB"
+	OUTDIR = "./OUT-ENCODE_FR"
+	WHITELIST = './DL-FRENCH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
 else:
 	0/0
 

@@ -10,6 +10,8 @@ import whisper
 
 import srt
 
+# Lang list
+# https://github.com/openai/whisper/blob/c0d2f624c09dc18e709e37c2ad90c039a4eb72a2/whisper/tokenizer.py#L10
 if "--kr" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC"
 	OUTDIR = "./OUT-TRANSCRIBE_KR"
@@ -30,6 +32,34 @@ elif "--de" in sys.argv:
 	WHITELIST = './DL-GERMAN-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="de"
+	MODEL_ID="medium"
+elif "--es" in sys.argv:
+	TARGET = "./DL-SPANISH-DUB"
+	OUTDIR = "./OUT-TRANSCRIBE_ES"
+	WHITELIST = './DL-SPANISH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+	LANG_CODE="es"
+	MODEL_ID="medium"
+elif "--ru" in sys.argv:
+	TARGET = "./DL-RUSSIAN-DUB"
+	OUTDIR = "./OUT-TRANSCRIBE_RU"
+	WHITELIST = './DL-RUSSIAN-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+	LANG_CODE="ru"
+	MODEL_ID="medium"
+elif "--nl" in sys.argv:
+	TARGET = "./DL-DUTCH-DUB"
+	OUTDIR = "./OUT-TRANSCRIBE_NL"
+	WHITELIST = './DL-DUTCH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+	LANG_CODE="nl"
+	MODEL_ID="medium"
+elif "--fr" in sys.argv:
+	TARGET = "./DL-FRENCH-DUB"
+	OUTDIR = "./OUT-TRANSCRIBE_FR"
+	WHITELIST = './DL-FRENCH-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+	LANG_CODE="fr"
 	MODEL_ID="medium"
 else:
 	0/0

@@ -36,6 +36,10 @@ td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px so
 <th>Japanese</th>
 <th>Korean</th>
 <th>German</th>
+<th>Spanish<br><span style="font-size:0.7em;">(Latin America)</span></th>
+<th>Russian</th>
+<th>Dutch</th>
+<th>French</th>
 </tr>
 '''
 post='''
@@ -51,38 +55,66 @@ for s in range(1,10):
 	ecount= 13 if (s==3) else 26
 	for e in range(1,ecount+1):
 		ecode=F"S{s}E{e:02d}"
-		c=ecode+' [ZH]'
-		j=ecode+' [JA]'
-		k=ecode+' [KO]'
-		d=ecode+' [DE]'
+		zh=ecode+' [ZH]'
+		ja=ecode+' [JA]'
+		ko=ecode+' [KO]'
+		de=ecode+' [DE]'
+		es=ecode+' [ES]'
+		ru=ecode+' [RU]'
+		nl=ecode+' [NL]'
+		fr=ecode+' [FR]'
 		
 		if os.path.exists(F"./OUT-FINAL/ZH/{ecode}.html"):
-			c=F'<a href="ZH/{ecode}.html">{c}</a>'
+			zh=F'<a href="ZH/{ecode}.html">{zh}</a>'
 		else:
-			c=F'<span class="strike">{c}</span>'
+			zh=F'<span class="strike">{zh}</span>'
 			
 		if os.path.exists(F"./OUT-FINAL/JA/{ecode}.html"):
-			j=F'<a href="JA/{ecode}.html">{j}</a>'
+			ja=F'<a href="JA/{ecode}.html">{ja}</a>'
 		elif s>4:
-			j=''
+			ja=''
 		else:
-			j=F'<span class="strike">{j}</span>'
+			ja=F'<span class="strike">{ja}</span>'
 			
 		if os.path.exists(F"./OUT-FINAL/KO/{ecode}.html"):
-			k=F'<a href="KO/{ecode}.html">{k}</a>'
+			ko=F'<a href="KO/{ecode}.html">{ko}</a>'
 		else:
-			k=F'<span class="strike">{k}</span>'
+			ko=F'<span class="strike">{ko}</span>'
 			
 		if os.path.exists(F"./OUT-FINAL/DE/{ecode}.html"):
-			d=F'<a href="DE/{ecode}.html">{d}</a>'
+			de=F'<a href="DE/{ecode}.html">{de}</a>'
 		else:
-			d=F'<span class="strike">{d}</span>'
+			de=F'<span class="strike">{de}</span>'
+		
+		if os.path.exists(F"./OUT-FINAL/ES/{ecode}.html"):
+			es=F'<a href="ES/{ecode}.html">{es}</a>'
+		else:
+			es=F'<span class="strike">{es}</span>'
+		
+		if os.path.exists(F"./OUT-FINAL/RU/{ecode}.html"):
+			ru=F'<a href="RU/{ecode}.html">{ru}</a>'
+		else:
+			ru=F'<span class="strike">{ru}</span>'
+		
+		if os.path.exists(F"./OUT-FINAL/NL/{ecode}.html"):
+			nl=F'<a href="NL/{ecode}.html">{nl}</a>'
+		else:
+			nl=F'<span class="strike">{nl}</span>'
+		
+		if os.path.exists(F"./OUT-FINAL/FR/{ecode}.html"):
+			fr=F'<a href="FR/{ecode}.html">{fr}</a>'
+		else:
+			fr=F'<span class="strike">{fr}</span>'
 		
 		table+="<tr>"
-		table+=F"<td>{c}</td>"
-		table+=F"<td>{j}</td>"
-		table+=F"<td>{k}</td>"
-		table+=F"<td>{d}</td>"
+		table+=F"<td>{zh}</td>"
+		table+=F"<td>{ja}</td>"
+		table+=F"<td>{ko}</td>"
+		table+=F"<td>{de}</td>"
+		table+=F"<td>{es}</td>"
+		table+=F"<td>{ru}</td>"
+		table+=F"<td>{nl}</td>"
+		table+=F"<td>{fr}</td>"
 		table+="</tr>\n"
 
 with open("./OUT-FINAL/index.html","w") as f:

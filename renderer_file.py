@@ -90,6 +90,62 @@ elif "--de" in sys.argv:
 		return F"./OUT-FINAL/DE/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [DE]"
+elif "--es" in sys.argv:
+	LANGCODE="ES"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_ES",
+			F"S{s}E{e:02d}_")
+	def get_subtitle_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-TRANSCRIBE_ES",
+			F"S{s}E{e:02d}_")
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/ES/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [ES]"
+elif "--ru" in sys.argv:
+	LANGCODE="RU"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_RU",
+			F"S{s}E{e:02d}_")
+	def get_subtitle_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-TRANSCRIBE_RU",
+			F"S{s}E{e:02d}_")
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/RU/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [RU]"
+elif "--nl" in sys.argv:
+	LANGCODE="NL"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_NL",
+			F"S{s}E{e:02d}_")
+	def get_subtitle_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-TRANSCRIBE_NL",
+			F"S{s}E{e:02d}_")
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/NL/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [NL]"
+elif "--fr" in sys.argv:
+	LANGCODE="FR"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_FR",
+			F"S{s}E{e:02d}_")
+	def get_subtitle_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-TRANSCRIBE_FR",
+			F"S{s}E{e:02d}_")
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/FR/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [FR]"
 else:
 	0/0
 	
