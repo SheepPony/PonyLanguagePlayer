@@ -16,6 +16,11 @@ elif "--jp" in sys.argv:
 	OUTDIR = "./OUT-ENCODE_JP"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP/S'
 	EXTS=["mp4","mkv"]
+elif "--de" in sys.argv:
+	TARGET = "./DL-GERMAN-DUB"
+	OUTDIR = "./OUT-ENCODE_DE"
+	WHITELIST = './DL-GERMAN-DUB/S'
+	EXTS=["mp4","mkv","webm"]
 elif "--cn" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/"
 	OUTDIR = "./OUT-ENCODE_CN"

@@ -27,6 +27,10 @@ def generate_doc(
 		font="Noto Sans JP"
 		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap"
 		langcode="ja-JP"
+	elif language=="DE":
+		font="Noto Sans"
+		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+		langcode="de"
 	else:
 		0/0
 	

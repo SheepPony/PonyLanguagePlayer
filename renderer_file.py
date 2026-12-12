@@ -42,9 +42,9 @@ if "--kr" in sys.argv:
 			"./OUT-TRANSCRIBE_KR",
 			F"[마이 리틀 포니 {s}] {e:02d}화")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/KR/S{s}E{e:02d}"
+		return F"./OUT-FINAL/KO/S{s}E{e:02d}"
 	def get_title(s,e):
-		return F"S{s}E{e:02d} [KR]"
+		return F"S{s}E{e:02d} [KO]"
 elif "--jp" in sys.argv:
 	LANGCODE="JP"
 	def get_video_path(s,e):
@@ -52,9 +52,9 @@ elif "--jp" in sys.argv:
 	def get_subtitle_path(s,e):
 		return F"./OUT-TRANSCRIBE_JP/S{s}/YP-1JP-{s:02d}x{e:02d}_WhisperTranscribe-v01.srt"
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/JP/S{s}E{e:02d}"
+		return F"./OUT-FINAL/JA/S{s}E{e:02d}"
 	def get_title(s,e):
-		return F"S{s}E{e:02d} [JP]"
+		return F"S{s}E{e:02d} [JA]"
 elif "--cn" in sys.argv:
 	LANGCODE="SC"
 	def get_video_path(s,e):
@@ -73,9 +73,23 @@ elif "--cn" in sys.argv:
 		else:
 			0/0
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/CN/S{s}E{e:02d}"
+		return F"./OUT-FINAL/ZH/S{s}E{e:02d}"
 	def get_title(s,e):
-		return F"S{s}E{e:02d} [CN]"
+		return F"S{s}E{e:02d} [ZH]"
+elif "--de" in sys.argv:
+	LANGCODE="DE"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_DE",
+			F"S{s}E{e:02d}_")
+	def get_subtitle_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-TRANSCRIBE_DE",
+			F"S{s}E{e:02d}_")
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/DE/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [DE]"
 else:
 	0/0
 	

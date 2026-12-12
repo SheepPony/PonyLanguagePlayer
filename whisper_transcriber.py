@@ -24,6 +24,13 @@ elif "--jp" in sys.argv:
 	EXTS=["mp4","mkv"]
 	LANG_CODE="ja"
 	MODEL_ID="medium"
+elif "--de" in sys.argv:
+	TARGET = "./DL-GERMAN-DUB"
+	OUTDIR = "./OUT-TRANSCRIBE_DE"
+	WHITELIST = './DL-GERMAN-DUB/S'
+	EXTS=["mp4","mkv","webm"]
+	LANG_CODE="de"
+	MODEL_ID="medium"
 else:
 	0/0
 
