@@ -29,8 +29,9 @@ td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px so
 <div class="text" style="font-size:2.0em;font-weight:700;">Pony Language Player</div>
 <div class="text">A tool for bronies learning a language.</div>
 <div class="text" style="font-size:0.8em;">Disclaimer: The subtitles are automatically generated using OCR or speech-to-text software. It <strong>WILL</strong> contain errors.</div>
-<div class="text" style="font-size:0.8em;"><a href="https://github.com/SheepPony/PonyLanguagePlayer">Source Code</a></div>
 <div class="text" style="font-size:0.8em;">Episodes will be added over time.</div>
+<div class="text" style="font-size:0.8em;"><a href="https://github.com/SheepPony/PonyLanguagePlayer">Source Code</a></div>
+<div class="text" style="font-size:0.7em;">Chinese is accurate, but has a lot of junk data due to OCR noise.<br>Japanese is very accurate.<br>Korean is kinda accurate, but with occasional errors.<br>I am not sure how accurate the other languages are, as I don't personally speak them.</div>
 <table>
 <tr>
 <th>Chinese</th>
