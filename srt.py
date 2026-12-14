@@ -47,7 +47,7 @@ def read_srt(s):
 		i+=1
 		
 		textlines=[]
-		while lines[i] != '':
+		while (i<len(lines)) and (lines[i] != '') :
 			textlines.append(lines[i])
 			i+=1
 		res.append(SrtLine(
