@@ -5,9 +5,10 @@ import os.path
 import random
 import sys
 
-
+import constants
+WORKPATH = constants.workpath
 if "--de" in sys.argv:
-	outpath="./DL-GERMAN-DUB"
+	outpath=WORKPATH+"/DL-GERMAN-DUB"
 	# https://www.youtube.com/@FriendshipIsMagicDeutsch
 	targets='''
 	S1E01 https://www.youtube.com/watch?v=qGbHZjFpzDo
@@ -77,7 +78,7 @@ if "--de" in sys.argv:
 	S3E13 https://www.youtube.com/watch?v=7w_MqvAjZyk
 	'''
 elif "--es" in sys.argv:
-	outpath="./DL-SPANISH-DUB"
+	outpath=WORKPATH+"/DL-SPANISH-DUB"
 	# https://www.youtube.com/@FriendshipIsMagicEspanol
 	targets='''
 	S1E01 https://www.youtube.com/watch?v=6aswuKEl2d4
@@ -110,7 +111,7 @@ elif "--es" in sys.argv:
 	S2E03 https://www.youtube.com/watch?v=Vk9QB-FVwMQ
 	'''
 elif "--ru" in sys.argv:
-	outpath="./DL-RUSSIAN-DUB"
+	outpath=WORKPATH+"/DL-RUSSIAN-DUB"
 	# https://www.youtube.com/@FriendshipIsMagicRussian
 	targets='''
 	S1E01 https://youtu.be/KDcdkNM0zh0
@@ -140,7 +141,7 @@ elif "--ru" in sys.argv:
 	S1E26 https://youtu.be/MO7VP0zT9sQ
 	'''
 elif "--nl" in sys.argv:
-	outpath="./DL-DUTCH-DUB"
+	outpath=WORKPATH+"/DL-DUTCH-DUB"
 	# https://www.youtube.com/@MyLittlePonyNederlands
 	# https://www.youtube.com/@kindertv_nl/playlists
 	targets='''
@@ -172,7 +173,7 @@ elif "--nl" in sys.argv:
 	S1E26 https://youtu.be/w1Lg-n6m-IY
 	'''
 elif "--fr" in sys.argv:
-	outpath="./DL-FRENCH-DUB"
+	outpath=WORKPATH+"/DL-FRENCH-DUB"
 	# https://www.youtube.com/@MyLittlePonyFrancaisOfficielle
 	targets='''
 	S1E01 https://youtu.be/E2trU6P9dUs

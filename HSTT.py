@@ -37,10 +37,11 @@ def arg_consume(s):
 	else:
 		return False
 
-
+import constants
+WORKPATH = constants.workpath
 if arg_consume("--g4-dub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/'
-	OUT_DIRECTORY='OUT-OCR_CN-G4-DUB/'
+	OUT_DIRECTORY=WORKPATH+'/OUT-OCR_CN-G4-DUB/'
 	#WHITELIST='''
 	#/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/03 中配中字【无水印】/小马宝莉 第1季
 	#'''
@@ -53,7 +54,7 @@ if arg_consume("--g4-dub"):
 	'''
 elif arg_consume("--g4-sub"):
 	IN_DIRECTORY='/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】'
-	OUT_DIRECTORY='OUT-OCR_CN-G4-SUB/'
+	OUT_DIRECTORY=WORKPATH+'/OUT-OCR_CN-G4-SUB/'
 	#WHITELIST='''
 	#/media/NFS/SGSrv/ZP2/Active/ZScratch0d/puudding/G4/02 英配中字【潮汐字幕组 EQCN 网络】/Season #1【EQCN】
 	#'''

@@ -8,56 +8,59 @@ import subprocess
 # pip install openai-whisper
 import whisper
 
+
 import srt
 
 # Lang list
 # https://github.com/openai/whisper/blob/c0d2f624c09dc18e709e37c2ad90c039a4eb72a2/whisper/tokenizer.py#L10
+import constants
+WORKPATH = constants.workpath
 if "--kr" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC"
-	OUTDIR = "./OUT-TRANSCRIBE_KR"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_KR"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/PonyKR_DC/더빙)마이 리틀 포니 - 우정은 마법 시즌'
 	EXTS=None
 	LANG_CODE="ko"
 	MODEL_ID="large"
 elif "--jp" in sys.argv:
 	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP"
-	OUTDIR = "./OUT-TRANSCRIBE_JP"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_JP"
 	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_JP/S'
 	EXTS=["mp4","mkv"]
 	LANG_CODE="ja"
 	MODEL_ID="medium"
 elif "--de" in sys.argv:
-	TARGET = "./DL-GERMAN-DUB"
-	OUTDIR = "./OUT-TRANSCRIBE_DE"
-	WHITELIST = './DL-GERMAN-DUB/S'
+	TARGET = WORKPATH+"/DL-GERMAN-DUB"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_DE"
+	WHITELIST = WORKPATH+'/DL-GERMAN-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="de"
 	MODEL_ID="medium"
 elif "--es" in sys.argv:
-	TARGET = "./DL-SPANISH-DUB"
-	OUTDIR = "./OUT-TRANSCRIBE_ES"
-	WHITELIST = './DL-SPANISH-DUB/S'
+	TARGET = WORKPATH+"/DL-SPANISH-DUB"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_ES"
+	WHITELIST = WORKPATH+'/DL-SPANISH-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="es"
 	MODEL_ID="medium"
 elif "--ru" in sys.argv:
-	TARGET = "./DL-RUSSIAN-DUB"
-	OUTDIR = "./OUT-TRANSCRIBE_RU"
-	WHITELIST = './DL-RUSSIAN-DUB/S'
+	TARGET = WORKPATH+"/DL-RUSSIAN-DUB"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_RU"
+	WHITELIST = WORKPATH+'/DL-RUSSIAN-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="ru"
 	MODEL_ID="medium"
 elif "--nl" in sys.argv:
-	TARGET = "./DL-DUTCH-DUB"
-	OUTDIR = "./OUT-TRANSCRIBE_NL"
-	WHITELIST = './DL-DUTCH-DUB/S'
+	TARGET = WORKPATH+"/DL-DUTCH-DUB"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_NL"
+	WHITELIST = WORKPATH+'/DL-DUTCH-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="nl"
 	MODEL_ID="medium"
 elif "--fr" in sys.argv:
-	TARGET = "./DL-FRENCH-DUB"
-	OUTDIR = "./OUT-TRANSCRIBE_FR"
-	WHITELIST = './DL-FRENCH-DUB/S'
+	TARGET = WORKPATH+"/DL-FRENCH-DUB"
+	OUTDIR = WORKPATH+"/OUT-TRANSCRIBE_FR"
+	WHITELIST = WORKPATH+'/DL-FRENCH-DUB/S'
 	EXTS=["mp4","mkv","webm"]
 	LANG_CODE="fr"
 	MODEL_ID="medium"

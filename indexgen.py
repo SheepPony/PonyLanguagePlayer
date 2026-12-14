@@ -127,5 +127,7 @@ for s in range(1,10):
 		table+=F"<td>{fr}</td>"
 		table+="</tr>\n"
 
-with open("./OUT-FINAL/index.html","w") as f:
+import constants
+WORKPATH = constants.workpath
+with open(WORKPATH+"/OUT-FINAL/index.html","w") as f:
 	f.write(pre+table+post)

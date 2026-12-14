@@ -31,40 +31,43 @@ def find_substring_in_tree(root,substr):
 		print("Multiple match for",substr,"in",root)
 		0/0
 
+import constants
+WORKPATH = constants.workpath
+
 SUBTITLE_OFFSET=0
 if "--kr" in sys.argv:
 	LANGCODE="KR"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_KR",
+			WORKPATH+"/OUT-ENCODE_KR",
 			F"[마이 리틀 포니 {s}] {e:02d}화")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_KR",
+			WORKPATH+"/OUT-TRANSCRIBE_KR",
 			F"[마이 리틀 포니 {s}] {e:02d}화")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/KO/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/KO/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [KO]"
 elif "--jp" in sys.argv:
 	LANGCODE="JP"
 	def get_video_path(s,e):
-		return F"./OUT-ENCODE_JP/S{s}/YP-1JP-{s:02d}x{e:02d}_ReEnc-VP9-480p-CRF45+OPUS96.webm"
+		return WORKPATH+F"/OUT-ENCODE_JP/S{s}/YP-1JP-{s:02d}x{e:02d}_ReEnc-VP9-480p-CRF45+OPUS96.webm"
 	def get_subtitle_path(s,e):
-		return F"./OUT-TRANSCRIBE_JP/S{s}/YP-1JP-{s:02d}x{e:02d}_WhisperTranscribe-v01.srt"
+		return WORKPATH+F"/OUT-TRANSCRIBE_JP/S{s}/YP-1JP-{s:02d}x{e:02d}_WhisperTranscribe-v01.srt"
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/JA/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/JA/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [JA]"
 elif "--cn" in sys.argv:
 	LANGCODE="SC"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_CN",
+			WORKPATH+"/OUT-ENCODE_CN",
 			F"{s}{e:02d} 第")
 	def get_subtitle_path(s,e):
 		results=[]
-		for fp in get_all_files("./OUT-OCR_CN-G4-DUB"):
+		for fp in get_all_files(WORKPATH+"/OUT-OCR_CN-G4-DUB"):
 			if (F"{s}{e:02d} 第" in fp) and (fp.endswith(".srt")):
 				results.append(fp)
 		if len(results)==1:
@@ -74,89 +77,89 @@ elif "--cn" in sys.argv:
 		else:
 			0/0
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/ZH/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/ZH/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [ZH]"
 elif "--de" in sys.argv:
 	LANGCODE="DE"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_DE",
+			WORKPATH+"/OUT-ENCODE_DE",
 			F"S{s}E{e:02d}_")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_DE",
+			WORKPATH+"/OUT-TRANSCRIBE_DE",
 			F"S{s}E{e:02d}_")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/DE/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/DE/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [DE]"
 elif "--es" in sys.argv:
 	LANGCODE="ES"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_ES",
+			WORKPATH+"/OUT-ENCODE_ES",
 			F"S{s}E{e:02d}_")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_ES",
+			WORKPATH+"/OUT-TRANSCRIBE_ES",
 			F"S{s}E{e:02d}_")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/ES/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/ES/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [ES]"
 elif "--ru" in sys.argv:
 	LANGCODE="RU"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_RU",
+			WORKPATH+"/OUT-ENCODE_RU",
 			F"S{s}E{e:02d}_")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_RU",
+			WORKPATH+"/OUT-TRANSCRIBE_RU",
 			F"S{s}E{e:02d}_")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/RU/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/RU/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [RU]"
 elif "--nl" in sys.argv:
 	LANGCODE="NL"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_NL",
+			WORKPATH+"/OUT-ENCODE_NL",
 			F"S{s}E{e:02d}_")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_NL",
+			WORKPATH+"/OUT-TRANSCRIBE_NL",
 			F"S{s}E{e:02d}_")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/NL/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/NL/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [NL]"
 elif "--fr" in sys.argv:
 	LANGCODE="FR"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_FR",
+			WORKPATH+"/OUT-ENCODE_FR",
 			F"S{s}E{e:02d}_")
 	def get_subtitle_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-TRANSCRIBE_FR",
+			WORKPATH+"/OUT-TRANSCRIBE_FR",
 			F"S{s}E{e:02d}_")
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/FR/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/FR/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [FR]"
 elif "--en" in sys.argv:
 	LANGCODE="EN"
 	def get_video_path(s,e):
 		return find_substring_in_tree(
-			"./OUT-ENCODE_EN",
+			WORKPATH+"/OUT-ENCODE_EN",
 			F"-{s:02d}x{e:02d}_")
 	def get_subtitle_path(s,e):
 		return F"/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/YP_EN_Subtitles/{s:02d}x{e:02d}.srt"
 	def get_output_path(s,e):
-		return F"./OUT-FINAL/EN/S{s}E{e:02d}"
+		return WORKPATH+F"/OUT-FINAL/EN/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [EN]"
 	SUBTITLE_OFFSET=4.4
