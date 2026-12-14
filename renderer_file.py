@@ -31,6 +31,7 @@ def find_substring_in_tree(root,substr):
 		print("Multiple match for",substr,"in",root)
 		0/0
 
+SUBTITLE_OFFSET=0
 if "--kr" in sys.argv:
 	LANGCODE="KR"
 	def get_video_path(s,e):
@@ -146,6 +147,19 @@ elif "--fr" in sys.argv:
 		return F"./OUT-FINAL/FR/S{s}E{e:02d}"
 	def get_title(s,e):
 		return F"S{s}E{e:02d} [FR]"
+elif "--en" in sys.argv:
+	LANGCODE="EN"
+	def get_video_path(s,e):
+		return find_substring_in_tree(
+			"./OUT-ENCODE_EN",
+			F"-{s:02d}x{e:02d}_")
+	def get_subtitle_path(s,e):
+		return F"/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/YP_EN_Subtitles/{s:02d}x{e:02d}.srt"
+	def get_output_path(s,e):
+		return F"./OUT-FINAL/EN/S{s}E{e:02d}"
+	def get_title(s,e):
+		return F"S{s}E{e:02d} [EN]"
+	SUBTITLE_OFFSET=4.4
 else:
 	0/0
 	
@@ -170,16 +184,16 @@ for s in range(1,10):
 		
 		print("Input SRT file at",spath)
 		assert spath.endswith(".srt")
-		with open(spath,"r",encoding="utf-8") as f:
+		with open(spath,"r",encoding="utf-8-sig") as f:
 			sdat = f.read()
 			
 		sub_parsed = srt.read_srt(sdat)
 		grouped_lines=[]
 		for i in sub_parsed:
 			grouped_lines.append({
-				"start":i.start_seconds,
-				"end":i.end_seconds,
-				"texts":i.text.split("\n")
+				"start":i.start_seconds+SUBTITLE_OFFSET,
+				"end":i.end_seconds+SUBTITLE_OFFSET,
+				"texts":i.text.replace("<i>","").replace("</i>","").split("\n")
 				})
 			
 		print("  SRT parsed!")

@@ -20,7 +20,7 @@ body{width:100%;height:100%;font-family:sans-serif;font-size:16px;background:#DD
 }
 .text{text-align:center;color:#000;}
 .strike{text-decoration:line-through;}
-table{border-collapse: collapse;}
+table{border-collapse: collapse;font-size:14px;}
 td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px solid black;background:#FFF;line-height:1.0;padding:0.3em;}
 </style>
 </head>
@@ -31,9 +31,10 @@ td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px so
 <div class="text" style="font-size:0.8em;">Disclaimer: The subtitles are automatically generated using OCR or speech-to-text software. It <strong>WILL</strong> contain errors.</div>
 <div class="text" style="font-size:0.8em;">Episodes will be added over time.</div>
 <div class="text" style="font-size:0.8em;"><a href="https://github.com/SheepPony/PonyLanguagePlayer">Source Code</a></div>
-<div class="text" style="font-size:0.7em;">Chinese is accurate, but has a lot of junk data due to OCR noise.<br>Japanese is very accurate.<br>Korean is kinda accurate, but with occasional errors.<br>I am not sure how accurate the other languages are, as I don't personally speak them.</div>
+<div class="text" style="font-size:0.7em;">English is the only one with actual human-made subtitles and should be perfect.<br>Chinese is accurate, but has a lot of junk data due to OCR noise.<br>Japanese is very accurate.<br>Korean is kinda accurate, but with occasional errors.<br>I am not sure how accurate the other languages are, as I don't personally speak them.</div>
 <table>
 <tr>
+<th>English</th>
 <th>Chinese</th>
 <th>Japanese</th>
 <th>Korean</th>
@@ -57,6 +58,7 @@ for s in range(1,10):
 	ecount= 13 if (s==3) else 26
 	for e in range(1,ecount+1):
 		ecode=F"S{s}E{e:02d}"
+		en=ecode+' [EN]'
 		zh=ecode+' [ZH]'
 		ja=ecode+' [JA]'
 		ko=ecode+' [KO]'
@@ -66,6 +68,11 @@ for s in range(1,10):
 		nl=ecode+' [NL]'
 		fr=ecode+' [FR]'
 		
+		if os.path.exists(F"./OUT-FINAL/EN/{ecode}.html"):
+			en=F'<a href="EN/{ecode}.html">{en}</a>'
+		else:
+			en=F'<span class="strike">{en}</span>'
+			
 		if os.path.exists(F"./OUT-FINAL/ZH/{ecode}.html"):
 			zh=F'<a href="ZH/{ecode}.html">{zh}</a>'
 		else:
@@ -109,6 +116,7 @@ for s in range(1,10):
 			fr=F'<span class="strike">{fr}</span>'
 		
 		table+="<tr>"
+		table+=F"<td>{en}</td>"
 		table+=F"<td>{zh}</td>"
 		table+=F"<td>{ja}</td>"
 		table+=F"<td>{ko}</td>"

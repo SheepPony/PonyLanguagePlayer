@@ -27,7 +27,7 @@ def generate_doc(
 		font="Noto Sans JP"
 		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap"
 		langcode="ja-JP"
-	elif language in ("DE","ES","RU","NL","FR"):
+	elif language in ("DE","ES","RU","NL","FR","EN"):
 		font="Noto Sans"
 		font_url="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap"
 		if language=="DE":
@@ -40,6 +40,8 @@ def generate_doc(
 			langcode="nl"
 		elif language=="FR":
 			langcode="fr"
+		elif language=="EN":
+			langcode="en"
 		else:
 			0/0
 	else:
@@ -292,13 +294,13 @@ def generate_doc(
 	
 	doc.append('<div>')
 	doc.append('<div>Start Padding</div>')
-	doc.append('<input type="range" id="start-padding-slider" name="start-pad" min="0" max="100" />')
+	doc.append('<input type="range" id="start-padding-slider" name="start-pad" min="-50" max="100" />')
 	doc.append('<div id="start-padding-display"></div>')
 	doc.append('</div>')
 	
 	doc.append('<div>')
 	doc.append('<div>End Padding</div>')
-	doc.append('<input type="range" id="end-padding-slider" name="end-pad" min="0" max="100" />')
+	doc.append('<input type="range" id="end-padding-slider" name="end-pad" min="-50" max="100" />')
 	doc.append('<div id="end-padding-display"></div>')
 	doc.append('</div>')
 	
@@ -387,8 +389,8 @@ def generate_doc(
 			"Play Mode "+play_mode+"<br>"+
 			"Video Time "+vplayer.currentTime.toFixed(2)+"<br>";
 			
-		startPaddingDisplay.innerHTML = (video_pad_start*1000)+"ms";
-		endPaddingDisplay.innerHTML = (video_pad_end*1000)+"ms";
+		startPaddingDisplay.innerHTML = (video_pad_start*1000).toFixed(0)+"ms";
+		endPaddingDisplay.innerHTML = (video_pad_end*1000).toFixed(0)+"ms";
 		videoSpeedDisplay.innerHTML = (vplayer.playbackRate*100).toFixed(0)+"%";
 	}
 	update_status();
@@ -404,7 +406,7 @@ def generate_doc(
 		}else if (play_mode=="SINGLE"){
 			if (!vplayer.paused){
 				if (t>(tEnd+video_pad_end)){
-					vplayer.currentTime=tEnd-0.2;
+					vplayer.currentTime=(tEnd+tStart)/2;
 					vplayer.pause()
 				}
 			}

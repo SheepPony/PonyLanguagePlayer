@@ -46,6 +46,11 @@ elif "--fr" in sys.argv:
 	OUTDIR = "./OUT-ENCODE_FR"
 	WHITELIST = './DL-FRENCH-DUB/S'
 	EXTS=["mp4","mkv","webm"]
+elif "--en" in sys.argv:
+	TARGET = "/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_1080iT-AU-US"
+	OUTDIR = "./OUT-ENCODE_EN"
+	WHITELIST = '/media/NFS/SGSrv/ZP2/Archives/2_CrucialArchives/FiM/MLP_FiM_1080iT-AU-US/S'
+	EXTS=["mp4","mkv"]
 else:
 	0/0
 
