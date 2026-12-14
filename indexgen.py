@@ -1,5 +1,8 @@
 import os.path
 
+import constants
+WORKPATH = constants.workpath
+
 pre='''<!DOCTYPE html>
 <html>
 <head>
@@ -31,7 +34,7 @@ td,th{width:7em;height:2em;text-align:center;vertical-align:middle;border:1px so
 <div class="text" style="font-size:0.8em;">Disclaimer: The subtitles are automatically generated using OCR or speech-to-text software. It <strong>WILL</strong> contain errors.</div>
 <div class="text" style="font-size:0.8em;">Episodes will be added over time.</div>
 <div class="text" style="font-size:0.8em;"><a href="https://github.com/SheepPony/PonyLanguagePlayer">Source Code</a></div>
-<div class="text" style="font-size:0.7em;">English is the only one with actual human-made subtitles and should be perfect.<br>Chinese is accurate, but has a lot of junk data due to OCR noise.<br>Japanese is very accurate.<br>Korean is kinda accurate, but with occasional errors.<br>I am not sure how accurate the other languages are, as I don't personally speak them.</div>
+<div class="text" style="font-size:0.7em;">English is the only one with actual human-made subtitles and should be perfect, but the sync is a bit off.<br>Chinese is accurate, but has a lot of junk data due to OCR noise.<br>Japanese is very accurate.<br>Korean is less accurate, with occasional errors.<br>I am not sure how accurate the other languages are, as I don't personally speak them.</div>
 <table>
 <tr>
 <th>English</th>
@@ -68,49 +71,49 @@ for s in range(1,10):
 		nl=ecode+' [NL]'
 		fr=ecode+' [FR]'
 		
-		if os.path.exists(F"./OUT-FINAL/EN/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/EN/{ecode}.html"):
 			en=F'<a href="EN/{ecode}.html">{en}</a>'
 		else:
 			en=F'<span class="strike">{en}</span>'
 			
-		if os.path.exists(F"./OUT-FINAL/ZH/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/ZH/{ecode}.html"):
 			zh=F'<a href="ZH/{ecode}.html">{zh}</a>'
 		else:
 			zh=F'<span class="strike">{zh}</span>'
 			
-		if os.path.exists(F"./OUT-FINAL/JA/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/JA/{ecode}.html"):
 			ja=F'<a href="JA/{ecode}.html">{ja}</a>'
 		elif s>4:
 			ja=''
 		else:
 			ja=F'<span class="strike">{ja}</span>'
 			
-		if os.path.exists(F"./OUT-FINAL/KO/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/KO/{ecode}.html"):
 			ko=F'<a href="KO/{ecode}.html">{ko}</a>'
 		else:
 			ko=F'<span class="strike">{ko}</span>'
 			
-		if os.path.exists(F"./OUT-FINAL/DE/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/DE/{ecode}.html"):
 			de=F'<a href="DE/{ecode}.html">{de}</a>'
 		else:
 			de=F'<span class="strike">{de}</span>'
 		
-		if os.path.exists(F"./OUT-FINAL/ES/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/ES/{ecode}.html"):
 			es=F'<a href="ES/{ecode}.html">{es}</a>'
 		else:
 			es=F'<span class="strike">{es}</span>'
 		
-		if os.path.exists(F"./OUT-FINAL/RU/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/RU/{ecode}.html"):
 			ru=F'<a href="RU/{ecode}.html">{ru}</a>'
 		else:
 			ru=F'<span class="strike">{ru}</span>'
 		
-		if os.path.exists(F"./OUT-FINAL/NL/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/NL/{ecode}.html"):
 			nl=F'<a href="NL/{ecode}.html">{nl}</a>'
 		else:
 			nl=F'<span class="strike">{nl}</span>'
 		
-		if os.path.exists(F"./OUT-FINAL/FR/{ecode}.html"):
+		if os.path.exists(WORKPATH+F"/OUT-FINAL/FR/{ecode}.html"):
 			fr=F'<a href="FR/{ecode}.html">{fr}</a>'
 		else:
 			fr=F'<span class="strike">{fr}</span>'
@@ -127,7 +130,6 @@ for s in range(1,10):
 		table+=F"<td>{fr}</td>"
 		table+="</tr>\n"
 
-import constants
-WORKPATH = constants.workpath
+
 with open(WORKPATH+"/OUT-FINAL/index.html","w") as f:
 	f.write(pre+table+post)
