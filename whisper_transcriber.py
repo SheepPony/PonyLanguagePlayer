@@ -93,7 +93,11 @@ def transcribe(target_file,output_srt):
 	if fext.lower() != ".wav":
 		print("Convert to WAV...")
 		subprocess.run( #TODO resample to 16k?
-			["ffmpeg","-i",target,"-y",TMP_WAVFILE_PATH],check=True)
+			["ffmpeg",
+			 "-hide_banner", "-loglevel", "error","-stats",
+			 "-i",target,
+			 "-y",TMP_WAVFILE_PATH],
+			check=True)
 		wavefile=TMP_WAVFILE_PATH
 
 	#model_id = "openai/whisper-small.en"
@@ -106,7 +110,8 @@ def transcribe(target_file,output_srt):
 	result = model.transcribe(
 		word_timestamps=True,
 		language=LANG_CODE,
-		audio=TMP_WAVFILE_PATH
+		audio=TMP_WAVFILE_PATH,
+		fp16=False
 	)
 
 	print("Consolidating",len(result["segments"]),"chunks...")
