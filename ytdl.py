@@ -35,10 +35,46 @@ if "--de" in sys.argv:
 	S1E24 https://www.youtube.com/watch?v=qxlXXwb_BpQ
 	S1E25 https://www.youtube.com/watch?v=crQ801-rrjM
 	S1E26 https://www.youtube.com/watch?v=xJJ2kPMkWl0
-	S2E07 https://www.youtube.com/watch?v=_kUw4G16fdE
-	S2E08 https://www.youtube.com/watch?v=o6eJq7r_k-s
-	S2E09 https://www.youtube.com/watch?v=lYf393XxXH4
-	S2E10 https://www.youtube.com/watch?v=UahIkBIiqjA
+	
+	S2E01 https://youtu.be/0DgYAtk3RXE
+	S2E02 https://www.youtube.com/watch?v=MqpWkQuxYYA
+	S2E03 https://www.youtube.com/watch?v=JQOJuJYi0DY
+	S2E04
+	S2E05 https://www.youtube.com/watch?v=m6cwgG-HpiU
+	S2E06 https://www.youtube.com/watch?v=yac0kwlhrCA
+	S2E07 https://www.youtube.com/watch?v=fnt03VDVO9I
+	S2E08 https://www.youtube.com/watch?v=I5wYToRKl_8
+	S2E09 https://www.youtube.com/watch?v=XeEkYGMG_dM
+	S2E10 https://www.youtube.com/watch?v=Hz_xGYAG3LQ
+	S2E11 https://www.youtube.com/watch?v=5OR3PcbWEhY
+	S2E12 https://www.youtube.com/watch?v=sjMg7Sbg85Y
+	S2E13 https://www.youtube.com/watch?v=NMitgA3t2-k
+	S2E14
+	S2E15
+	S2E16
+	S2E17
+	S2E18
+	S2E19
+	S2E20
+	S2E21
+	S2E22
+	S2E23
+	S2E24
+	S2E25
+	S2E26
+	S3E01 https://www.youtube.com/watch?v=WH54PNTvW8M
+	S3E02 https://www.youtube.com/watch?v=5gSILum380Y
+	S3E03 https://www.youtube.com/watch?v=1UWapNe12iI
+	S3E04 https://www.youtube.com/watch?v=WoYjCs_9RrI
+	S3E05 https://www.youtube.com/watch?v=3ZQZi3uKwOw
+	S3E06 https://www.youtube.com/watch?v=I3cLk6ruEg0
+	S3E07
+	S3E08
+	S3E09 https://www.youtube.com/watch?v=PXz58of18nE
+	S3E10 https://www.youtube.com/watch?v=kJhgDu-72sU
+	S3E11 https://youtu.be/OcINl0dv_V8
+	S3E12 https://www.youtube.com/watch?v=SQQbEsiaSu4
+	S3E13 https://www.youtube.com/watch?v=7w_MqvAjZyk
 	'''
 elif "--es" in sys.argv:
 	outpath="./DL-SPANISH-DUB"
